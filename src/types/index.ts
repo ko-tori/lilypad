@@ -111,6 +111,7 @@ export interface TopicReply {
   topic_id: string;
   group_id: string;
   author_id: string;
+  parent_reply_id: string | null;
   body: string;
   passage: PassageAttachment | null;
   created_at: string;
@@ -122,6 +123,16 @@ export type ReactionType = 'amen' | 'insight' | 'heart' | 'pray';
 
 export interface TopicReaction {
   id: string;
+  topic_id: string;
+  group_id: string;
+  user_id: string;
+  emoji: ReactionType;
+  created_at: string;
+}
+
+export interface ReplyReaction {
+  id: string;
+  reply_id: string;
   topic_id: string;
   group_id: string;
   user_id: string;

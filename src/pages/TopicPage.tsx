@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,13 +9,20 @@ import {
   Send,
   Loader2,
   MessageSquare,
+  CornerDownRight,
+  AlertTriangle,
+  Plus,
+  X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { PondFrogBuddy } from '../components/CuteFrogs';
 import { PassageCard } from '../components/PassageCard';
-import { PassageSelectorWidget } from '../components/PassageSelectorWidget';
+import {
+  PassageSelectorWidget,
+  type PendingPassageState,
+} from '../components/PassageSelectorWidget';
 import { LinksList, MediaGallery } from '../components/MediaGallery';
 import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor';
 import { MarkdownContent } from '../lib/markdown';
@@ -24,6 +31,7 @@ import type {
   PassageAttachment,
   Profile,
   ReactionType,
+  ReplyReaction,
   StudyGroup,
   Topic,
   TopicReaction,
@@ -37,6 +45,192 @@ const REACTIONS: Array<{ type: ReactionType; emoji: string; label: string }> = [
   { type: 'pray', emoji: '🕊️', label: 'Praying' },
 ];
 
+const EMPTY_PENDING: PendingPassageState = {
+  hasPending: false,
+  label: '',
+  preview: null,
+};
+
+function ReplyComposer({
+  label,
+  placeholder,
+  submitLabel,
+  onSubmit,
+  onCancel,
+  autoFocus = false,
+  compact = false,
+}: {
+  label: string;
+  placeholder: string;
+  submitLabel: string;
+  onSubmit: (body: string, passage: PassageAttachment | null) => Promise<void>;
+  onCancel?: () => void;
+  autoFocus?: boolean;
+  compact?: boolean;
+}) {
+  const [body, setBody] = useState('');
+  const [passage, setPassage] = useState<PassageAttachment | null>(null);
+  const [showPicker, setShowPicker] = useState(false);
+  const [pending, setPending] = useState<PendingPassageState>(EMPTY_PENDING);
+  const [confirmUnattached, setConfirmUnattached] = useState(false);
+  const [posting, setPosting] = useState(false);
+
+  const doPost = async (overridePassage?: PassageAttachment | null) => {
+    const finalPassage = overridePassage !== undefined ? overridePassage : passage;
+    if (!body.trim() && !finalPassage) return;
+    setPosting(true);
+    setConfirmUnattached(false);
+    try {
+      await onSubmit(body.trim(), finalPassage);
+      setBody('');
+      setPassage(null);
+      setShowPicker(false);
+      setPending(EMPTY_PENDING);
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (showPicker && pending.hasPending && !confirmUnattached) {
+      setConfirmUnattached(true);
+      return;
+    }
+    await doPost();
+  };
+
+  return (
+    <form
+      onSubmit={handleFormSubmit}
+      className={`rounded-2xl border border-[#dfd8c8] bg-white space-y-3.5 shadow-2xs ${
+        compact ? 'p-4' : 'p-5'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
+          {label}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setShowPicker((v) => {
+                if (v) {
+                  setPending(EMPTY_PENDING);
+                  setConfirmUnattached(false);
+                }
+                return !v;
+              });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              showPicker
+                ? 'bg-[#e3efe7] text-[#1f4736]'
+                : 'text-[#316950] hover:bg-[#eef5f0]'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {showPicker ? 'Hide Verse Selector' : 'Cite a Verse'}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-lg p-1 text-[#73837b] hover:bg-[#f2efe8] hover:text-[#1b362b] cursor-pointer"
+              title="Cancel reply"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showPicker && (
+        <PassageSelectorWidget
+          compact
+          onAddPassage={(p) => {
+            setPassage(p);
+            setShowPicker(false);
+            setPending(EMPTY_PENDING);
+            setConfirmUnattached(false);
+          }}
+          onPendingChange={(state) => {
+            setPending(state);
+            if (!state.hasPending) setConfirmUnattached(false);
+          }}
+        />
+      )}
+
+      {passage && (
+        <PassageCard passage={passage} compact onRemove={() => setPassage(null)} />
+      )}
+
+      <textarea
+        rows={compact ? 2 : 3}
+        autoFocus={autoFocus}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] p-3 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:border-[#438466] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-y"
+      />
+
+      {showPicker && pending.hasPending && (
+        <div className="rounded-xl border border-[#e6cc8f] bg-[#fef8e8] p-3 text-xs text-[#704f15] space-y-2.5">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#b78122] mt-0.5" />
+            <span>
+              You selected <strong>{pending.label}</strong> but haven’t attached it yet.
+            </span>
+          </div>
+          {confirmUnattached && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {pending.preview && (
+                <button
+                  type="button"
+                  disabled={posting}
+                  onClick={() => void doPost(pending.preview)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#275340] px-3 py-1.5 font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Attach & Post
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={posting}
+                onClick={() => void doPost()}
+                className="rounded-lg border border-[#d9be80] bg-white px-3 py-1.5 font-semibold text-[#704f15] hover:bg-[#fdf3da] cursor-pointer"
+              >
+                Post Without Passage
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-2">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-xl px-3.5 py-2 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={posting || (!body.trim() && !passage)}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 transition-colors cursor-pointer"
+        >
+          {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          <span>{submitLabel}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function TopicPage() {
   const { groupId, topicId } = useParams<{ groupId: string; topicId: string }>();
   const navigate = useNavigate();
@@ -46,45 +240,43 @@ export function TopicPage() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [replies, setReplies] = useState<TopicReply[]>([]);
   const [reactions, setReactions] = useState<TopicReaction[]>([]);
+  const [replyReactions, setReplyReactions] = useState<ReplyReaction[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [editing, setEditing] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
-
-  // Reply composer
-  const [replyBody, setReplyBody] = useState('');
-  const [replyPassage, setReplyPassage] = useState<PassageAttachment | null>(null);
-  const [showReplyVersePicker, setShowReplyVersePicker] = useState(false);
-  const [postingReply, setPostingReply] = useState(false);
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
 
   const loadTopic = useCallback(async () => {
     if (!groupId || !topicId) return;
     setLoading(true);
 
-    const [groupRes, topicRes, repliesRes, reactionsRes, memberRes] = await Promise.all([
-      supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
-      supabase
-        .from('topics')
-        .select('*, author:profiles(*)')
-        .eq('id', topicId)
-        .eq('group_id', groupId)
-        .maybeSingle(),
-      supabase
-        .from('topic_replies')
-        .select('*, author:profiles(*)')
-        .eq('topic_id', topicId)
-        .order('created_at', { ascending: true }),
-      supabase.from('topic_reactions').select('*').eq('topic_id', topicId),
-      user
-        ? supabase
-            .from('group_members')
-            .select('role')
-            .eq('group_id', groupId)
-            .eq('user_id', user.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
+    const [groupRes, topicRes, repliesRes, reactionsRes, replyReactionsRes, memberRes] =
+      await Promise.all([
+        supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
+        supabase
+          .from('topics')
+          .select('*, author:profiles(*)')
+          .eq('id', topicId)
+          .eq('group_id', groupId)
+          .maybeSingle(),
+        supabase
+          .from('topic_replies')
+          .select('*, author:profiles(*)')
+          .eq('topic_id', topicId)
+          .order('created_at', { ascending: true }),
+        supabase.from('topic_reactions').select('*').eq('topic_id', topicId),
+        supabase.from('reply_reactions').select('*').eq('topic_id', topicId),
+        user
+          ? supabase
+              .from('group_members')
+              .select('role')
+              .eq('group_id', groupId)
+              .eq('user_id', user.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
 
     if (groupRes.data) setGroup(groupRes.data as StudyGroup);
     if (topicRes.data) {
@@ -99,6 +291,9 @@ export function TopicPage() {
     if (reactionsRes.data) {
       setReactions(reactionsRes.data as TopicReaction[]);
     }
+    if (replyReactionsRes.data) {
+      setReplyReactions(replyReactionsRes.data as ReplyReaction[]);
+    }
     if (memberRes.data) {
       const role = (memberRes.data as { role: string }).role;
       setIsAdmin(role === 'owner' || role === 'admin');
@@ -112,6 +307,26 @@ export function TopicPage() {
   }, [loadTopic]);
 
   const canManageTopic = Boolean(topic && user && (topic.author_id === user.id || isAdmin));
+
+  // Build parent -> children map for threaded reflections
+  const { rootReplies, childrenByParent, replyById } = useMemo(() => {
+    const byId = new Map<string, TopicReply>();
+    replies.forEach((r) => byId.set(r.id, r));
+
+    const roots: TopicReply[] = [];
+    const map = new Map<string, TopicReply[]>();
+
+    for (const r of replies) {
+      if (r.parent_reply_id && byId.has(r.parent_reply_id)) {
+        const list = map.get(r.parent_reply_id) || [];
+        list.push(r);
+        map.set(r.parent_reply_id, list);
+      } else {
+        roots.push(r);
+      }
+    }
+    return { rootReplies: roots, childrenByParent: map, replyById: byId };
+  }, [replies]);
 
   const handleSaveEdit = async (payload: TopicEditorPayload) => {
     if (!topic) return;
@@ -156,7 +371,7 @@ export function TopicPage() {
     navigate(`/groups/${groupId}`);
   };
 
-  const handleToggleReaction = async (type: ReactionType) => {
+  const handleToggleTopicReaction = async (type: ReactionType) => {
     if (!topic || !user) return;
     const existing = reactions.find((r) => r.user_id === user.id && r.emoji === type);
     if (existing) {
@@ -179,35 +394,205 @@ export function TopicPage() {
     }
   };
 
-  const handlePostReply = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!topic || !user || (!replyBody.trim() && !replyPassage)) return;
-    setPostingReply(true);
+  const handleToggleReplyReaction = async (replyId: string, type: ReactionType) => {
+    if (!topic || !user) return;
+    const existing = replyReactions.find(
+      (r) => r.reply_id === replyId && r.user_id === user.id && r.emoji === type
+    );
+    if (existing) {
+      setReplyReactions((prev) => prev.filter((r) => r.id !== existing.id));
+      await supabase.from('reply_reactions').delete().eq('id', existing.id);
+    } else {
+      const { data } = await supabase
+        .from('reply_reactions')
+        .insert({
+          reply_id: replyId,
+          topic_id: topic.id,
+          group_id: topic.group_id,
+          user_id: user.id,
+          emoji: type,
+        })
+        .select('*')
+        .single();
+      if (data) {
+        setReplyReactions((prev) => [...prev, data as ReplyReaction]);
+      }
+    }
+  };
+
+  const handleCreateReply = async (
+    body: string,
+    passage: PassageAttachment | null,
+    parentReplyId: string | null = null
+  ) => {
+    if (!topic || !user) return;
     const { data, error } = await supabase
       .from('topic_replies')
       .insert({
         topic_id: topic.id,
         group_id: topic.group_id,
         author_id: user.id,
-        body: replyBody.trim(),
-        passage: replyPassage,
+        parent_reply_id: parentReplyId,
+        body,
+        passage,
       })
       .select('*, author:profiles(*)')
       .single();
 
-    setPostingReply(false);
     if (!error && data) {
       setReplies((prev) => [...prev, data as unknown as TopicReply]);
-      setReplyBody('');
-      setReplyPassage(null);
-      setShowReplyVersePicker(false);
+      if (parentReplyId) {
+        setReplyingToId(null);
+      }
     }
   };
 
   const handleDeleteReply = async (replyId: string) => {
-    if (!window.confirm('Delete this reply?')) return;
+    if (!window.confirm('Delete this reflection and any direct replies to it?')) return;
     await supabase.from('topic_replies').delete().eq('id', replyId);
-    setReplies((prev) => prev.filter((r) => r.id !== replyId));
+    // Remove the deleted reply and its descendants from local state
+    setReplies((prev) => {
+      const toRemove = new Set<string>([replyId]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const r of prev) {
+          if (r.parent_reply_id && toRemove.has(r.parent_reply_id) && !toRemove.has(r.id)) {
+            toRemove.add(r.id);
+            changed = true;
+          }
+        }
+      }
+      return prev.filter((r) => !toRemove.has(r.id));
+    });
+  };
+
+  const renderReplyNode = (reply: TopicReply, depth = 0): React.ReactNode => {
+    const canDelete = user && (reply.author_id === user.id || isAdmin);
+    const children = childrenByParent.get(reply.id) || [];
+    const thisReactions = replyReactions.filter((r) => r.reply_id === reply.id);
+    const parentReply = reply.parent_reply_id ? replyById.get(reply.parent_reply_id) : null;
+    const isReplyingHere = replyingToId === reply.id;
+
+    return (
+      <div key={reply.id} className="space-y-2.5">
+        <div
+          className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
+            depth === 0
+              ? 'border-[#e3ddd0] bg-[#fbfaf7]'
+              : 'border-[#e5e0d4] bg-white'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+                style={{ backgroundColor: reply.author?.avatar_color || '#3d7a5e' }}
+              >
+                {getInitials(reply.author?.display_name || 'Member')}
+              </span>
+              <span className="text-sm font-semibold text-[#1b362b]">
+                {reply.author?.display_name || 'Member'}
+              </span>
+              {parentReply && depth >= 2 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#eef4f0] px-2 py-0.5 text-[11px] font-medium text-[#316950]">
+                  <CornerDownRight className="h-3 w-3" />
+                  {parentReply.author?.display_name || 'Member'}
+                </span>
+              )}
+              <span className="text-xs text-[#73837b]">
+                {formatRelativeTime(reply.created_at)}
+              </span>
+            </div>
+
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => handleDeleteReply(reply.id)}
+                className="rounded-lg p-1.5 text-[#8a9890] hover:bg-[#fdf2f1] hover:text-[#99322a] cursor-pointer"
+                title="Delete reflection"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {reply.passage && <PassageCard passage={reply.passage} compact />}
+          {reply.body && <MarkdownContent content={reply.body} />}
+
+          {/* Reflection reactions + direct Reply button */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#efebe2]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {REACTIONS.map((rx) => {
+                const count = thisReactions.filter((r) => r.emoji === rx.type).length;
+                const active = thisReactions.some(
+                  (r) => r.emoji === rx.type && r.user_id === user?.id
+                );
+                return (
+                  <button
+                    key={rx.type}
+                    type="button"
+                    onClick={() => handleToggleReplyReaction(reply.id, rx.type)}
+                    title={rx.label}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#316950] bg-[#e3efe7] text-[#1b362b]'
+                        : 'border-[#e6e0d3] bg-[#fbfaf7] text-[#5c6e64] hover:bg-[#f2efe8]'
+                    }`}
+                  >
+                    <span>{rx.emoji}</span>
+                    {count > 0 && (
+                      <span className="text-[11px] font-semibold">{count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setReplyingToId((prev) => (prev === reply.id ? null : reply.id))}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                isReplyingHere
+                  ? 'bg-[#e3efe7] text-[#1f4736]'
+                  : 'text-[#52635a] hover:bg-[#ece7dc] hover:text-[#1b362b]'
+              }`}
+            >
+              <CornerDownRight className="h-3.5 w-3.5" />
+              <span>Reply</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Inline composer for replying directly to this reflection */}
+        {isReplyingHere && (
+          <div className="ml-4 sm:ml-7 pl-3 sm:pl-4 border-l-2 border-[#b9d6c4]">
+            <ReplyComposer
+              compact
+              autoFocus
+              label={`Replying to ${reply.author?.display_name || 'Member'}`}
+              placeholder={`Write a reply to ${reply.author?.display_name || 'this reflection'}...`}
+              submitLabel="Post Reply"
+              onSubmit={(b, p) => handleCreateReply(b, p, reply.id)}
+              onCancel={() => setReplyingToId(null)}
+            />
+          </div>
+        )}
+
+        {/* Nested child replies (indent up to 2 visual levels so mobile stays roomy) */}
+        {children.length > 0 && (
+          <div
+            className={
+              depth < 2
+                ? 'ml-4 sm:ml-7 pl-3 sm:pl-4 border-l-2 border-[#d5e3da] space-y-2.5'
+                : 'space-y-2.5'
+            }
+          >
+            {children.map((child) => renderReplyNode(child, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   if (loading) {
@@ -369,7 +754,7 @@ export function TopicPage() {
                   <button
                     key={rx.type}
                     type="button"
-                    onClick={() => handleToggleReaction(rx.type)}
+                    onClick={() => handleToggleTopicReaction(rx.type)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? 'border-[#316950] bg-[#e3efe7] text-[#1b362b]'
@@ -399,122 +784,24 @@ export function TopicPage() {
             </h2>
           </div>
 
-          {replies.length === 0 ? (
+          {rootReplies.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-6 text-center text-sm text-[#64756c]">
               <PondFrogBuddy size={48} />
               <p>No reflections yet. Be the first to share what stood out to you!</p>
             </div>
           ) : (
-            <div className="space-y-3.5">
-              {replies.map((reply) => {
-                const canDelete = user && (reply.author_id === user.id || isAdmin);
-                return (
-                  <div
-                    key={reply.id}
-                    className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-5 space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-                          style={{ backgroundColor: reply.author?.avatar_color || '#3d7a5e' }}
-                        >
-                          {getInitials(reply.author?.display_name || 'Member')}
-                        </span>
-                        <div>
-                          <span className="text-sm font-semibold text-[#1b362b]">
-                            {reply.author?.display_name || 'Member'}
-                          </span>
-                          <span className="ml-2 text-xs text-[#73837b]">
-                            {formatRelativeTime(reply.created_at)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteReply(reply.id)}
-                          className="rounded-lg p-1.5 text-[#8a9890] hover:bg-[#fdf2f1] hover:text-[#99322a] cursor-pointer"
-                          title="Delete reply"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    {reply.passage && <PassageCard passage={reply.passage} compact />}
-                    {reply.body && <MarkdownContent content={reply.body} />}
-                  </div>
-                );
-              })}
+            <div className="space-y-4">
+              {rootReplies.map((reply) => renderReplyNode(reply, 0))}
             </div>
           )}
 
-          {/* Reply Composer */}
-          <form
-            onSubmit={handlePostReply}
-            className="rounded-2xl border border-[#dfd8c8] bg-white p-5 space-y-4 shadow-2xs"
-          >
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
-                Add Your Reflection
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowReplyVersePicker((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  showReplyVersePicker
-                    ? 'bg-[#e3efe7] text-[#1f4736]'
-                    : 'text-[#316950] hover:bg-[#eef5f0]'
-                }`}
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                {showReplyVersePicker ? 'Hide Verse Selector' : 'Cite a Verse'}
-              </button>
-            </div>
-
-            {showReplyVersePicker && (
-              <PassageSelectorWidget
-                compact
-                onAddPassage={(p) => {
-                  setReplyPassage(p);
-                  setShowReplyVersePicker(false);
-                }}
-              />
-            )}
-
-            {replyPassage && (
-              <PassageCard
-                passage={replyPassage}
-                compact
-                onRemove={() => setReplyPassage(null)}
-              />
-            )}
-
-            <textarea
-              rows={3}
-              value={replyBody}
-              onChange={(e) => setReplyBody(e.target.value)}
-              placeholder="Share a reflection, question, or prayer thought... (Markdown supported)"
-              className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] p-3.5 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:border-[#438466] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-y"
-            />
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={postingReply || (!replyBody.trim() && !replyPassage)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#275340] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                {postingReply ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-                <span>Post Reflection</span>
-              </button>
-            </div>
-          </form>
+          {/* Top-level Reflection Composer */}
+          <ReplyComposer
+            label="Add Your Reflection"
+            placeholder="Share a reflection, question, or prayer thought... (Markdown supported)"
+            submitLabel="Post Reflection"
+            onSubmit={(b, p) => handleCreateReply(b, p, null)}
+          />
         </section>
       </div>
     </Layout>

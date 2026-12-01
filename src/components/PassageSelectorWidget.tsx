@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, Search, Plus, Loader2, PenLine } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Search, Plus, Loader2, PenLine, AlertTriangle } from 'lucide-react';
 import {
   BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
@@ -9,11 +9,19 @@ import {
 import type { PassageAttachment } from '../types';
 import { PassageCard } from './PassageCard';
 
+export interface PendingPassageState {
+  hasPending: boolean;
+  label: string;
+  preview: PassageAttachment | null;
+}
+
 export function PassageSelectorWidget({
   onAddPassage,
+  onPendingChange,
   compact = false,
 }: {
   onAddPassage: (passage: PassageAttachment) => void;
+  onPendingChange?: (state: PendingPassageState) => void;
   compact?: boolean;
 }) {
   const [tab, setTab] = useState<'lookup' | 'manual'>('lookup');
@@ -24,6 +32,7 @@ export function PassageSelectorWidget({
   const [verseStart, setVerseStart] = useState('1');
   const [verseEnd, setVerseEnd] = useState('5');
   const [translation, setTranslation] = useState('web');
+  const [lookupTouched, setLookupTouched] = useState(false);
 
   const [preview, setPreview] = useState<PassageAttachment | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,12 +57,36 @@ export function PassageSelectorWidget({
     [selectedBookName]
   );
 
+  const liveRefPreview = formatReference(
+    selectedBook.name,
+    chapter,
+    verseStart.trim() ? Number(verseStart) || undefined : undefined,
+    verseEnd.trim() ? Number(verseEnd) || undefined : undefined
+  );
+
+  const hasManualDraft = Boolean(manualRef.trim() || manualText.trim());
+  const hasPending = Boolean(preview) || lookupTouched || hasManualDraft;
+  const pendingLabel = preview
+    ? `${preview.reference} (${preview.translation})`
+    : tab === 'manual' && hasManualDraft
+      ? manualRef.trim() || 'your custom passage'
+      : `${liveRefPreview} (${translation.toUpperCase()})`;
+
+  useEffect(() => {
+    onPendingChange?.({
+      hasPending,
+      label: pendingLabel,
+      preview,
+    });
+  }, [hasPending, pendingLabel, preview, onPendingChange]);
+
   const handleBookChange = (nextName: string) => {
     setSelectedBookName(nextName);
     const nextBook = BIBLE_BOOKS.find((b) => b.name === nextName);
     if (nextBook && chapter > nextBook.chapters) {
       setChapter(1);
     }
+    setLookupTouched(true);
     setPreview(null);
     setError(null);
   };
@@ -78,6 +111,7 @@ export function PassageSelectorWidget({
         translation,
       });
       setPreview(passage);
+      setLookupTouched(true);
     } catch (err) {
       setPreview(null);
       setError(err instanceof Error ? err.message : 'Failed to fetch passage.');
@@ -90,6 +124,7 @@ export function PassageSelectorWidget({
     if (!preview) return;
     onAddPassage(preview);
     setPreview(null);
+    setLookupTouched(false);
   };
 
   const handleAttachManual = () => {
@@ -108,14 +143,8 @@ export function PassageSelectorWidget({
     });
     setManualRef('');
     setManualText('');
+    setLookupTouched(false);
   };
-
-  const liveRefPreview = formatReference(
-    selectedBook.name,
-    chapter,
-    verseStart.trim() ? Number(verseStart) || undefined : undefined,
-    verseEnd.trim() ? Number(verseEnd) || undefined : undefined
-  );
 
   return (
     <div className="rounded-2xl border border-[#ded8c9] bg-white p-4 sm:p-5 space-y-4">
@@ -227,6 +256,7 @@ export function PassageSelectorWidget({
                 value={chapter}
                 onChange={(e) => {
                   setChapter(Number(e.target.value));
+                  setLookupTouched(true);
                   setPreview(null);
                 }}
                 className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
@@ -251,6 +281,7 @@ export function PassageSelectorWidget({
                 value={verseStart}
                 onChange={(e) => {
                   setVerseStart(e.target.value);
+                  setLookupTouched(true);
                   setPreview(null);
                 }}
                 className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
@@ -269,6 +300,7 @@ export function PassageSelectorWidget({
                 value={verseEnd}
                 onChange={(e) => {
                   setVerseEnd(e.target.value);
+                  setLookupTouched(true);
                   setPreview(null);
                 }}
                 className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
@@ -284,6 +316,7 @@ export function PassageSelectorWidget({
                 value={translation}
                 onChange={(e) => {
                   setTranslation(e.target.value);
+                  setLookupTouched(true);
                   setPreview(null);
                 }}
                 className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-2.5 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
@@ -330,6 +363,13 @@ export function PassageSelectorWidget({
 
           {preview && (
             <div className="space-y-3 pt-1">
+              <div className="flex items-center gap-2 rounded-xl border border-[#e8d5a8] bg-[#fef9ec] px-3.5 py-2 text-xs text-[#7c5819]">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#b78122]" />
+                <span>
+                  Preview ready — click <strong>Attach Passage</strong> below so it’s included when
+                  you post.
+                </span>
+              </div>
               <PassageCard passage={preview} compact />
               <div className="flex justify-end">
                 <button

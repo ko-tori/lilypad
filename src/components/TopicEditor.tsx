@@ -14,13 +14,17 @@ import {
   Eye,
   Edit3,
   X,
+  AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { MarkdownContent } from '../lib/markdown';
 import { inferMediaType, normalizeUrl, uploadTopicMediaFile } from '../lib/media';
 import type { LinkAttachment, MediaAttachment, PassageAttachment, Topic } from '../types';
 import { PassageCard } from './PassageCard';
-import { PassageSelectorWidget } from './PassageSelectorWidget';
+import {
+  PassageSelectorWidget,
+  type PendingPassageState,
+} from './PassageSelectorWidget';
 import { LinksList, MediaGallery } from './MediaGallery';
 
 export interface TopicEditorPayload {
@@ -65,6 +69,12 @@ export function TopicEditor({
   const [linkDesc, setLinkDesc] = useState('');
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pendingPassage, setPendingPassage] = useState<PendingPassageState>({
+    hasPending: false,
+    label: '',
+    preview: null,
+  });
+  const [confirmUnattached, setConfirmUnattached] = useState(false);
 
   const insertFormatting = (prefix: string, suffix = '', placeholder = 'text') => {
     const el = textareaRef.current;
@@ -159,24 +169,33 @@ export function TopicEditor({
     setLinkDesc('');
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      setSubmitError('Please give your discussion topic a title.');
-      return;
-    }
+  const saveTopic = async (overridePassages?: PassageAttachment[]) => {
     setSubmitError(null);
+    setConfirmUnattached(false);
     try {
       await onSave({
         title: title.trim(),
         body: body.trim(),
-        passages,
+        passages: overridePassages ?? passages,
         media,
         links,
       });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not save topic.');
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setSubmitError('Please give your discussion topic a title.');
+      return;
+    }
+    if (pendingPassage.hasPending && !confirmUnattached) {
+      setConfirmUnattached(true);
+      return;
+    }
+    await saveTopic();
   };
 
   return (
@@ -229,7 +248,14 @@ export function TopicEditor({
         {/* 2. Scripture Passage Selector */}
         <section className="space-y-3">
           <PassageSelectorWidget
-            onAddPassage={(p) => setPassages((prev) => [...prev, p])}
+            onAddPassage={(p) => {
+              setPassages((prev) => [...prev, p]);
+              setConfirmUnattached(false);
+            }}
+            onPendingChange={(state) => {
+              setPendingPassage(state);
+              if (!state.hasPending) setConfirmUnattached(false);
+            }}
           />
 
           {passages.length > 0 && (
@@ -474,6 +500,53 @@ export function TopicEditor({
             onRemove={(id) => setLinks((prev) => prev.filter((l) => l.id !== id))}
           />
         </section>
+
+        {/* Unattached passage warning */}
+        {pendingPassage.hasPending && (
+          <div className="rounded-2xl border border-[#e6cc8f] bg-[#fef8e8] p-4 text-sm text-[#704f15] space-y-3">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-[#b78122] mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-semibold text-[#5b3f0e]">
+                  You have an unattached Scripture passage ({pendingPassage.label})
+                </p>
+                <p className="text-xs text-[#7c5a1e] leading-relaxed">
+                  {pendingPassage.preview
+                    ? 'You fetched this passage but haven’t attached it to the topic yet.'
+                    : 'You selected a passage in the Scripture selector above, but haven’t fetched and attached it yet.'}
+                </p>
+              </div>
+            </div>
+
+            {confirmUnattached && (
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                {pendingPassage.preview && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      const next = [...passages, pendingPassage.preview!];
+                      setPassages(next);
+                      void saveTopic(next);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Attach & {initialTopic ? 'Save' : 'Publish'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveTopic()}
+                  className="rounded-xl border border-[#d9be80] bg-white px-4 py-2 text-xs font-semibold text-[#704f15] hover:bg-[#fdf3da] cursor-pointer"
+                >
+                  {initialTopic ? 'Save Without It' : 'Publish Without It'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 border-t border-[#e6e0d3] pt-5">
