@@ -32,7 +32,7 @@ export function PassageSelectorWidget({
   const [chapter, setChapter] = useState(1);
   const [verseStart, setVerseStart] = useState('1');
   const [verseEnd, setVerseEnd] = useState('5');
-  const [translation, setTranslation] = useState('web');
+  const [translation, setTranslation] = useState('bsb');
   const [lookupTouched, setLookupTouched] = useState(false);
 
   const [preview, setPreview] = useState<PassageAttachment | null>(null);

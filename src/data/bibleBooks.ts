@@ -3,11 +3,13 @@ import type { PassageAttachment, PassageVerse } from '../types';
 export interface BibleBook {
   name: string;
   abbr: string;
+  usfm: string;
   testament: 'OT' | 'NT';
   chapters: number;
 }
 
 export const BIBLE_TRANSLATIONS = [
+  { id: 'bsb', label: 'BSB', name: 'Berean Standard Bible' },
   { id: 'web', label: 'WEB', name: 'World English Bible' },
   { id: 'kjv', label: 'KJV', name: 'King James Version' },
   { id: 'asv', label: 'ASV', name: 'American Standard Version' },
@@ -17,73 +19,73 @@ export const BIBLE_TRANSLATIONS = [
 
 export const BIBLE_BOOKS: BibleBook[] = [
   // Old Testament (39)
-  { name: 'Genesis', abbr: 'Gen', testament: 'OT', chapters: 50 },
-  { name: 'Exodus', abbr: 'Exod', testament: 'OT', chapters: 40 },
-  { name: 'Leviticus', abbr: 'Lev', testament: 'OT', chapters: 27 },
-  { name: 'Numbers', abbr: 'Num', testament: 'OT', chapters: 36 },
-  { name: 'Deuteronomy', abbr: 'Deut', testament: 'OT', chapters: 34 },
-  { name: 'Joshua', abbr: 'Josh', testament: 'OT', chapters: 24 },
-  { name: 'Judges', abbr: 'Judg', testament: 'OT', chapters: 21 },
-  { name: 'Ruth', abbr: 'Ruth', testament: 'OT', chapters: 4 },
-  { name: '1 Samuel', abbr: '1 Sam', testament: 'OT', chapters: 31 },
-  { name: '2 Samuel', abbr: '2 Sam', testament: 'OT', chapters: 24 },
-  { name: '1 Kings', abbr: '1 Kgs', testament: 'OT', chapters: 22 },
-  { name: '2 Kings', abbr: '2 Kgs', testament: 'OT', chapters: 25 },
-  { name: '1 Chronicles', abbr: '1 Chr', testament: 'OT', chapters: 29 },
-  { name: '2 Chronicles', abbr: '2 Chr', testament: 'OT', chapters: 36 },
-  { name: 'Ezra', abbr: 'Ezra', testament: 'OT', chapters: 10 },
-  { name: 'Nehemiah', abbr: 'Neh', testament: 'OT', chapters: 13 },
-  { name: 'Esther', abbr: 'Esth', testament: 'OT', chapters: 10 },
-  { name: 'Job', abbr: 'Job', testament: 'OT', chapters: 42 },
-  { name: 'Psalms', abbr: 'Ps', testament: 'OT', chapters: 150 },
-  { name: 'Proverbs', abbr: 'Prov', testament: 'OT', chapters: 31 },
-  { name: 'Ecclesiastes', abbr: 'Eccl', testament: 'OT', chapters: 12 },
-  { name: 'Song of Solomon', abbr: 'Song', testament: 'OT', chapters: 8 },
-  { name: 'Isaiah', abbr: 'Isa', testament: 'OT', chapters: 66 },
-  { name: 'Jeremiah', abbr: 'Jer', testament: 'OT', chapters: 52 },
-  { name: 'Lamentations', abbr: 'Lam', testament: 'OT', chapters: 5 },
-  { name: 'Ezekiel', abbr: 'Ezek', testament: 'OT', chapters: 48 },
-  { name: 'Daniel', abbr: 'Dan', testament: 'OT', chapters: 12 },
-  { name: 'Hosea', abbr: 'Hos', testament: 'OT', chapters: 14 },
-  { name: 'Joel', abbr: 'Joel', testament: 'OT', chapters: 3 },
-  { name: 'Amos', abbr: 'Amos', testament: 'OT', chapters: 9 },
-  { name: 'Obadiah', abbr: 'Obad', testament: 'OT', chapters: 1 },
-  { name: 'Jonah', abbr: 'Jonah', testament: 'OT', chapters: 4 },
-  { name: 'Micah', abbr: 'Mic', testament: 'OT', chapters: 7 },
-  { name: 'Nahum', abbr: 'Nah', testament: 'OT', chapters: 3 },
-  { name: 'Habakkuk', abbr: 'Hab', testament: 'OT', chapters: 3 },
-  { name: 'Zephaniah', abbr: 'Zeph', testament: 'OT', chapters: 3 },
-  { name: 'Haggai', abbr: 'Hag', testament: 'OT', chapters: 2 },
-  { name: 'Zechariah', abbr: 'Zech', testament: 'OT', chapters: 14 },
-  { name: 'Malachi', abbr: 'Mal', testament: 'OT', chapters: 4 },
+  { name: 'Genesis', abbr: 'Gen', usfm: 'GEN', testament: 'OT', chapters: 50 },
+  { name: 'Exodus', abbr: 'Exod', usfm: 'EXO', testament: 'OT', chapters: 40 },
+  { name: 'Leviticus', abbr: 'Lev', usfm: 'LEV', testament: 'OT', chapters: 27 },
+  { name: 'Numbers', abbr: 'Num', usfm: 'NUM', testament: 'OT', chapters: 36 },
+  { name: 'Deuteronomy', abbr: 'Deut', usfm: 'DEU', testament: 'OT', chapters: 34 },
+  { name: 'Joshua', abbr: 'Josh', usfm: 'JOS', testament: 'OT', chapters: 24 },
+  { name: 'Judges', abbr: 'Judg', usfm: 'JDG', testament: 'OT', chapters: 21 },
+  { name: 'Ruth', abbr: 'Ruth', usfm: 'RUT', testament: 'OT', chapters: 4 },
+  { name: '1 Samuel', abbr: '1 Sam', usfm: '1SA', testament: 'OT', chapters: 31 },
+  { name: '2 Samuel', abbr: '2 Sam', usfm: '2SA', testament: 'OT', chapters: 24 },
+  { name: '1 Kings', abbr: '1 Kgs', usfm: '1KI', testament: 'OT', chapters: 22 },
+  { name: '2 Kings', abbr: '2 Kgs', usfm: '2KI', testament: 'OT', chapters: 25 },
+  { name: '1 Chronicles', abbr: '1 Chr', usfm: '1CH', testament: 'OT', chapters: 29 },
+  { name: '2 Chronicles', abbr: '2 Chr', usfm: '2CH', testament: 'OT', chapters: 36 },
+  { name: 'Ezra', abbr: 'Ezra', usfm: 'EZR', testament: 'OT', chapters: 10 },
+  { name: 'Nehemiah', abbr: 'Neh', usfm: 'NEH', testament: 'OT', chapters: 13 },
+  { name: 'Esther', abbr: 'Esth', usfm: 'EST', testament: 'OT', chapters: 10 },
+  { name: 'Job', abbr: 'Job', usfm: 'JOB', testament: 'OT', chapters: 42 },
+  { name: 'Psalms', abbr: 'Ps', usfm: 'PSA', testament: 'OT', chapters: 150 },
+  { name: 'Proverbs', abbr: 'Prov', usfm: 'PRO', testament: 'OT', chapters: 31 },
+  { name: 'Ecclesiastes', abbr: 'Eccl', usfm: 'ECC', testament: 'OT', chapters: 12 },
+  { name: 'Song of Solomon', abbr: 'Song', usfm: 'SNG', testament: 'OT', chapters: 8 },
+  { name: 'Isaiah', abbr: 'Isa', usfm: 'ISA', testament: 'OT', chapters: 66 },
+  { name: 'Jeremiah', abbr: 'Jer', usfm: 'JER', testament: 'OT', chapters: 52 },
+  { name: 'Lamentations', abbr: 'Lam', usfm: 'LAM', testament: 'OT', chapters: 5 },
+  { name: 'Ezekiel', abbr: 'Ezek', usfm: 'EZK', testament: 'OT', chapters: 48 },
+  { name: 'Daniel', abbr: 'Dan', usfm: 'DAN', testament: 'OT', chapters: 12 },
+  { name: 'Hosea', abbr: 'Hos', usfm: 'HOS', testament: 'OT', chapters: 14 },
+  { name: 'Joel', abbr: 'Joel', usfm: 'JOL', testament: 'OT', chapters: 3 },
+  { name: 'Amos', abbr: 'Amos', usfm: 'AMO', testament: 'OT', chapters: 9 },
+  { name: 'Obadiah', abbr: 'Obad', usfm: 'OBA', testament: 'OT', chapters: 1 },
+  { name: 'Jonah', abbr: 'Jonah', usfm: 'JON', testament: 'OT', chapters: 4 },
+  { name: 'Micah', abbr: 'Mic', usfm: 'MIC', testament: 'OT', chapters: 7 },
+  { name: 'Nahum', abbr: 'Nah', usfm: 'NAM', testament: 'OT', chapters: 3 },
+  { name: 'Habakkuk', abbr: 'Hab', usfm: 'HAB', testament: 'OT', chapters: 3 },
+  { name: 'Zephaniah', abbr: 'Zeph', usfm: 'ZEP', testament: 'OT', chapters: 3 },
+  { name: 'Haggai', abbr: 'Hag', usfm: 'HAG', testament: 'OT', chapters: 2 },
+  { name: 'Zechariah', abbr: 'Zech', usfm: 'ZEC', testament: 'OT', chapters: 14 },
+  { name: 'Malachi', abbr: 'Mal', usfm: 'MAL', testament: 'OT', chapters: 4 },
   // New Testament (27)
-  { name: 'Matthew', abbr: 'Matt', testament: 'NT', chapters: 28 },
-  { name: 'Mark', abbr: 'Mark', testament: 'NT', chapters: 16 },
-  { name: 'Luke', abbr: 'Luke', testament: 'NT', chapters: 24 },
-  { name: 'John', abbr: 'John', testament: 'NT', chapters: 21 },
-  { name: 'Acts', abbr: 'Acts', testament: 'NT', chapters: 28 },
-  { name: 'Romans', abbr: 'Rom', testament: 'NT', chapters: 16 },
-  { name: '1 Corinthians', abbr: '1 Cor', testament: 'NT', chapters: 16 },
-  { name: '2 Corinthians', abbr: '2 Cor', testament: 'NT', chapters: 13 },
-  { name: 'Galatians', abbr: 'Gal', testament: 'NT', chapters: 6 },
-  { name: 'Ephesians', abbr: 'Eph', testament: 'NT', chapters: 6 },
-  { name: 'Philippians', abbr: 'Phil', testament: 'NT', chapters: 4 },
-  { name: 'Colossians', abbr: 'Col', testament: 'NT', chapters: 4 },
-  { name: '1 Thessalonians', abbr: '1 Thess', testament: 'NT', chapters: 5 },
-  { name: '2 Thessalonians', abbr: '2 Thess', testament: 'NT', chapters: 3 },
-  { name: '1 Timothy', abbr: '1 Tim', testament: 'NT', chapters: 6 },
-  { name: '2 Timothy', abbr: '2 Tim', testament: 'NT', chapters: 4 },
-  { name: 'Titus', abbr: 'Titus', testament: 'NT', chapters: 3 },
-  { name: 'Philemon', abbr: 'Phlm', testament: 'NT', chapters: 1 },
-  { name: 'Hebrews', abbr: 'Heb', testament: 'NT', chapters: 13 },
-  { name: 'James', abbr: 'Jas', testament: 'NT', chapters: 5 },
-  { name: '1 Peter', abbr: '1 Pet', testament: 'NT', chapters: 5 },
-  { name: '2 Peter', abbr: '2 Pet', testament: 'NT', chapters: 3 },
-  { name: '1 John', abbr: '1 John', testament: 'NT', chapters: 5 },
-  { name: '2 John', abbr: '2 John', testament: 'NT', chapters: 1 },
-  { name: '3 John', abbr: '3 John', testament: 'NT', chapters: 1 },
-  { name: 'Jude', abbr: 'Jude', testament: 'NT', chapters: 1 },
-  { name: 'Revelation', abbr: 'Rev', testament: 'NT', chapters: 22 },
+  { name: 'Matthew', abbr: 'Matt', usfm: 'MAT', testament: 'NT', chapters: 28 },
+  { name: 'Mark', abbr: 'Mark', usfm: 'MRK', testament: 'NT', chapters: 16 },
+  { name: 'Luke', abbr: 'Luke', usfm: 'LUK', testament: 'NT', chapters: 24 },
+  { name: 'John', abbr: 'John', usfm: 'JHN', testament: 'NT', chapters: 21 },
+  { name: 'Acts', abbr: 'Acts', usfm: 'ACT', testament: 'NT', chapters: 28 },
+  { name: 'Romans', abbr: 'Rom', usfm: 'ROM', testament: 'NT', chapters: 16 },
+  { name: '1 Corinthians', abbr: '1 Cor', usfm: '1CO', testament: 'NT', chapters: 16 },
+  { name: '2 Corinthians', abbr: '2 Cor', usfm: '2CO', testament: 'NT', chapters: 13 },
+  { name: 'Galatians', abbr: 'Gal', usfm: 'GAL', testament: 'NT', chapters: 6 },
+  { name: 'Ephesians', abbr: 'Eph', usfm: 'EPH', testament: 'NT', chapters: 6 },
+  { name: 'Philippians', abbr: 'Phil', usfm: 'PHP', testament: 'NT', chapters: 4 },
+  { name: 'Colossians', abbr: 'Col', usfm: 'COL', testament: 'NT', chapters: 4 },
+  { name: '1 Thessalonians', abbr: '1 Thess', usfm: '1TH', testament: 'NT', chapters: 5 },
+  { name: '2 Thessalonians', abbr: '2 Thess', usfm: '2TH', testament: 'NT', chapters: 3 },
+  { name: '1 Timothy', abbr: '1 Tim', usfm: '1TI', testament: 'NT', chapters: 6 },
+  { name: '2 Timothy', abbr: '2 Tim', usfm: '2TI', testament: 'NT', chapters: 4 },
+  { name: 'Titus', abbr: 'Titus', usfm: 'TIT', testament: 'NT', chapters: 3 },
+  { name: 'Philemon', abbr: 'Phlm', usfm: 'PHM', testament: 'NT', chapters: 1 },
+  { name: 'Hebrews', abbr: 'Heb', usfm: 'HEB', testament: 'NT', chapters: 13 },
+  { name: 'James', abbr: 'Jas', usfm: 'JAS', testament: 'NT', chapters: 5 },
+  { name: '1 Peter', abbr: '1 Pet', usfm: '1PE', testament: 'NT', chapters: 5 },
+  { name: '2 Peter', abbr: '2 Pet', usfm: '2PE', testament: 'NT', chapters: 3 },
+  { name: '1 John', abbr: '1 John', usfm: '1JN', testament: 'NT', chapters: 5 },
+  { name: '2 John', abbr: '2 John', usfm: '2JN', testament: 'NT', chapters: 1 },
+  { name: '3 John', abbr: '3 John', usfm: '3JN', testament: 'NT', chapters: 1 },
+  { name: 'Jude', abbr: 'Jude', usfm: 'JUD', testament: 'NT', chapters: 1 },
+  { name: 'Revelation', abbr: 'Rev', usfm: 'REV', testament: 'NT', chapters: 22 },
 ];
 
 export function formatReference(
@@ -207,6 +209,95 @@ interface BibleApiResponse {
   translation_name: string;
 }
 
+interface HelloAoChapterResponse {
+  translation: { id: string; name: string };
+  chapter: {
+    number: number;
+    content: Array<{
+      type: string;
+      number?: number;
+      content?: Array<string | { text?: string; noteId?: number; lineBreak?: boolean }>;
+    }>;
+  };
+}
+
+function extractHelloAoVerseText(
+  parts: Array<string | { text?: string; noteId?: number; lineBreak?: boolean }> = []
+): string {
+  const chunks: string[] = [];
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      chunks.push(part);
+    } else if (part && typeof part.text === 'string') {
+      chunks.push(part.text);
+    }
+  }
+  return chunks
+    .join(' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchBsbPassage(params: {
+  book: string;
+  chapter: number;
+  verseStart?: number;
+  verseEnd?: number;
+}): Promise<PassageAttachment> {
+  const { book, chapter, verseStart, verseEnd } = params;
+  const bookInfo = BIBLE_BOOKS.find((b) => b.name === book);
+  if (!bookInfo) {
+    throw new Error(`Unknown book "${book}".`);
+  }
+
+  const url = `https://bible.helloao.org/api/BSB/${bookInfo.usfm}/${chapter}.json`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Could not find ${book} ${chapter} in BSB.`);
+  }
+
+  const data = (await res.json()) as HelloAoChapterResponse;
+  const allVerses: PassageVerse[] = (data.chapter?.content || [])
+    .filter((item) => item.type === 'verse' && typeof item.number === 'number')
+    .map((item) => ({
+      verse: item.number!,
+      text: extractHelloAoVerseText(item.content),
+    }))
+    .filter((v) => v.text.length > 0);
+
+  let selected = allVerses;
+  if (verseStart !== undefined) {
+    const end = verseEnd !== undefined && verseEnd >= verseStart ? verseEnd : verseStart;
+    selected = allVerses.filter((v) => v.verse >= verseStart && v.verse <= end);
+  }
+
+  if (selected.length === 0) {
+    const ref = formatReference(book, chapter, verseStart, verseEnd);
+    throw new Error(`Could not find "${ref}" in BSB. Check the verse numbers.`);
+  }
+
+  const reference = formatReference(
+    book,
+    chapter,
+    verseStart ? selected[0].verse : undefined,
+    verseStart && selected.length > 1 ? selected[selected.length - 1].verse : undefined
+  );
+
+  return {
+    id: crypto.randomUUID(),
+    reference,
+    book,
+    chapter,
+    verseStart: selected[0].verse,
+    verseEnd: selected[selected.length - 1].verse,
+    translation: 'BSB',
+    translationName: 'Berean Standard Bible',
+    text: selected.map((v) => v.text).join(' '),
+    verses: selected,
+  };
+}
+
 export async function fetchBiblePassage(params: {
   book: string;
   chapter: number;
@@ -214,7 +305,12 @@ export async function fetchBiblePassage(params: {
   verseEnd?: number;
   translation?: string;
 }): Promise<PassageAttachment> {
-  const { book, chapter, verseStart, verseEnd, translation = 'web' } = params;
+  const { book, chapter, verseStart, verseEnd, translation = 'bsb' } = params;
+
+  if (translation.toLowerCase() === 'bsb') {
+    return fetchBsbPassage({ book, chapter, verseStart, verseEnd });
+  }
+
   const reference = formatReference(book, chapter, verseStart, verseEnd);
   const query = encodeURIComponent(reference);
   const url = `https://bible-api.com/${query}?translation=${encodeURIComponent(translation)}`;
