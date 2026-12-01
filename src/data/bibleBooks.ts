@@ -97,6 +97,103 @@ export function formatReference(
   return `${book} ${chapter}:${verseStart}-${verseEnd}`;
 }
 
+export interface ParsedBibleReference {
+  book: BibleBook;
+  chapter: number;
+  verseStart?: number;
+  verseEnd?: number;
+}
+
+const BOOK_ALIASES: Record<string, string> = {
+  psalm: 'Psalms',
+  psalms: 'Psalms',
+  ps: 'Psalms',
+  psa: 'Psalms',
+  'song of songs': 'Song of Solomon',
+  sos: 'Song of Solomon',
+  canticles: 'Song of Solomon',
+  '1 cor': '1 Corinthians',
+  '2 cor': '2 Corinthians',
+  '1 thess': '1 Thessalonians',
+  '2 thess': '2 Thessalonians',
+  '1 tim': '1 Timothy',
+  '2 tim': '2 Timothy',
+  '1 pet': '1 Peter',
+  '2 pet': '2 Peter',
+  '1 jn': '1 John',
+  '2 jn': '2 John',
+  '3 jn': '3 John',
+  jn: 'John',
+  mt: 'Matthew',
+  mk: 'Mark',
+  lk: 'Luke',
+  rm: 'Romans',
+  rom: 'Romans',
+  php: 'Philippians',
+  phil: 'Philippians',
+  rev: 'Revelation',
+  revelations: 'Revelation',
+};
+
+function findBookByQuery(rawBook: string): BibleBook | null {
+  const cleaned = rawBook
+    .trim()
+    .toLowerCase()
+    .replace(/\./g, '')
+    .replace(/^([1-3])(?:st|nd|rd)?\s*/, '$1 ')
+    .replace(/\s+/g, ' ');
+
+  if (!cleaned) return null;
+
+  const aliasTarget = BOOK_ALIASES[cleaned];
+  if (aliasTarget) {
+    return BIBLE_BOOKS.find((b) => b.name === aliasTarget) || null;
+  }
+
+  // Exact name or abbreviation match
+  const exact = BIBLE_BOOKS.find(
+    (b) => b.name.toLowerCase() === cleaned || b.abbr.toLowerCase() === cleaned
+  );
+  if (exact) return exact;
+
+  // Prefix match (e.g. "rom" -> Romans, "gen" -> Genesis, "1 sam" -> 1 Samuel)
+  const prefix = BIBLE_BOOKS.find(
+    (b) =>
+      b.name.toLowerCase().startsWith(cleaned) ||
+      b.abbr.toLowerCase().startsWith(cleaned)
+  );
+  return prefix || null;
+}
+
+/**
+ * Parses a human-entered reference like "Psalm 25:7-8", "1 Cor 13:4–7", "John 3:16", or "Rom 8".
+ */
+export function parseBibleReference(input: string): ParsedBibleReference | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  // Match: <book name> <chapter> (optional :<start> (optional -<end>))
+  const match = trimmed.match(
+    /^((?:[1-3](?:st|nd|rd)?\s*)?[a-zA-Z][a-zA-Z.\s]*?)\s+(\d+)(?:\s*[:.]\s*(\d+)(?:\s*[-–—]\s*(\d+))?)?$/
+  );
+  if (!match) return null;
+
+  const [, rawBook, rawChapter, rawStart, rawEnd] = match;
+  const book = findBookByQuery(rawBook);
+  if (!book) return null;
+
+  const chapterNum = Math.min(Math.max(1, Number(rawChapter)), book.chapters);
+  const verseStart = rawStart ? Math.max(1, Number(rawStart)) : undefined;
+  const verseEnd = rawEnd ? Math.max(verseStart || 1, Number(rawEnd)) : undefined;
+
+  return {
+    book,
+    chapter: chapterNum,
+    verseStart,
+    verseEnd,
+  };
+}
+
 interface BibleApiResponse {
   reference: string;
   verses: Array<{

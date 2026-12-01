@@ -5,6 +5,7 @@ import {
   BIBLE_TRANSLATIONS,
   fetchBiblePassage,
   formatReference,
+  parseBibleReference,
 } from '../data/bibleBooks';
 import type { PassageAttachment } from '../types';
 import { PassageCard } from './PassageCard';
@@ -43,14 +44,16 @@ export function PassageSelectorWidget({
   const [manualTranslation, setManualTranslation] = useState('ESV');
   const [manualText, setManualText] = useState('');
 
+  const parsedQuickRef = useMemo(() => parseBibleReference(bookSearch), [bookSearch]);
+
   const filteredBooks = useMemo(() => {
     const q = bookSearch.trim().toLowerCase();
     return BIBLE_BOOKS.filter((b) => {
       if (testament !== 'ALL' && b.testament !== testament) return false;
-      if (!q) return true;
+      if (!q || parsedQuickRef) return true;
       return b.name.toLowerCase().includes(q) || b.abbr.toLowerCase().includes(q);
     });
-  }, [testament, bookSearch]);
+  }, [testament, bookSearch, parsedQuickRef]);
 
   const selectedBook = useMemo(
     () => BIBLE_BOOKS.find((b) => b.name === selectedBookName) || BIBLE_BOOKS[0],
@@ -79,6 +82,21 @@ export function PassageSelectorWidget({
       preview,
     });
   }, [hasPending, pendingLabel, preview, onPendingChange]);
+
+  const handleSearchInputChange = (value: string) => {
+    setBookSearch(value);
+    const parsed = parseBibleReference(value);
+    if (parsed) {
+      setSelectedBookName(parsed.book.name);
+      setChapter(parsed.chapter);
+      setVerseStart(parsed.verseStart ? String(parsed.verseStart) : '');
+      setVerseEnd(parsed.verseEnd ? String(parsed.verseEnd) : '');
+      setTestament('ALL');
+      setLookupTouched(true);
+      setPreview(null);
+      setError(null);
+    }
+  };
 
   const handleBookChange = (nextName: string) => {
     setSelectedBookName(nextName);
@@ -125,6 +143,7 @@ export function PassageSelectorWidget({
     onAddPassage(preview);
     setPreview(null);
     setLookupTouched(false);
+    setBookSearch('');
   };
 
   const handleAttachManual = () => {
@@ -193,18 +212,24 @@ export function PassageSelectorWidget({
 
       {tab === 'lookup' ? (
         <div className="space-y-3.5">
-          {!compact && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[160px]">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8c84]" />
-                <input
-                  type="text"
-                  value={bookSearch}
-                  onChange={(e) => setBookSearch(e.target.value)}
-                  placeholder="Filter books (e.g. Psalms, Romans)..."
-                  className="w-full rounded-xl border border-[#e0d9ca] bg-[#fbfaf7] pl-8 pr-3 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
-                />
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8c84]" />
+              <input
+                type="text"
+                value={bookSearch}
+                onChange={(e) => handleSearchInputChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && parsedQuickRef) {
+                    e.preventDefault();
+                    void handleLookup();
+                  }
+                }}
+                placeholder="Type a book or paste a reference (e.g. Psalm 25:7-8)..."
+                className="w-full rounded-xl border border-[#e0d9ca] bg-[#fbfaf7] pl-8 pr-3 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+              />
+            </div>
+            {!compact && (
               <div className="inline-flex rounded-xl border border-[#e0d9ca] bg-[#fbfaf7] p-0.5 text-xs">
                 {(['ALL', 'OT', 'NT'] as const).map((t) => (
                   <button
@@ -221,8 +246,8 @@ export function PassageSelectorWidget({
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
             {/* Book select */}
