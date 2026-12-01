@@ -1,0 +1,75 @@
+import type { CoverTheme } from '../types';
+
+export const GROUP_THEMES: Record<
+  CoverTheme,
+  {
+    label: string;
+    banner: string;
+    badgeBg: string;
+    badgeText: string;
+    swatch: string;
+  }
+> = {
+  sage: {
+    label: 'Sage Pond',
+    banner: 'from-[#234a38] via-[#316950] to-[#4e8f70]',
+    badgeBg: 'bg-[#e3efe7]',
+    badgeText: 'text-[#234a38]',
+    swatch: '#316950',
+  },
+  pond: {
+    label: 'Still Water',
+    banner: 'from-[#1f444d] via-[#2f636e] to-[#4e8a94]',
+    badgeBg: 'bg-[#e1eff1]',
+    badgeText: 'text-[#1f444d]',
+    swatch: '#2f636e',
+  },
+  moss: {
+    label: 'Olive Grove',
+    banner: 'from-[#394c2c] via-[#536c41] to-[#748f5c]',
+    badgeBg: 'bg-[#eaf0e3]',
+    badgeText: 'text-[#394c2c]',
+    swatch: '#536c41',
+  },
+  amber: {
+    label: 'Warm Parchment',
+    banner: 'from-[#6c4b27] via-[#916738] to-[#b58752]',
+    badgeBg: 'bg-[#f6ece0]',
+    badgeText: 'text-[#6c4b27]',
+    swatch: '#916738',
+  },
+  slate: {
+    label: 'Evening Sky',
+    banner: 'from-[#2e3b52] via-[#455675] to-[#65799c]',
+    badgeBg: 'bg-[#e6eaf2]',
+    badgeText: 'text-[#2e3b52]',
+    swatch: '#455675',
+  },
+  plum: {
+    label: 'Fig & Vine',
+    banner: 'from-[#4d2f45] via-[#6d4563] to-[#916385]',
+    badgeBg: 'bg-[#f2e8ef]',
+    badgeText: 'text-[#4d2f45]',
+    swatch: '#6d4563',
+  },
+};
+
+export function formatRelativeTime(iso: string): string {
+  const date = new Date(iso);
+  const diffMs = Date.now() - date.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}

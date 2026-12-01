@@ -1,0 +1,130 @@
+export interface Profile {
+  id: string;
+  display_name: string;
+  email: string | null;
+  avatar_color: string;
+  bio: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CoverTheme = 'sage' | 'pond' | 'amber' | 'slate' | 'plum' | 'moss';
+
+export interface StudyGroup {
+  id: string;
+  name: string;
+  description: string;
+  cover_theme: CoverTheme;
+  invite_code: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GroupMember {
+  id: string;
+  group_id: string;
+  user_id: string;
+  role: 'owner' | 'admin' | 'member';
+  joined_at: string;
+  profile?: Profile;
+}
+
+export interface GroupInvitation {
+  id: string;
+  group_id: string;
+  invited_email: string;
+  invited_by: string;
+  status: 'pending' | 'accepted' | 'declined' | 'revoked';
+  created_at: string;
+}
+
+export interface PendingInvitation {
+  invitation_id: string;
+  group_id: string;
+  group_name: string;
+  group_description: string;
+  cover_theme: CoverTheme;
+  inviter_name: string;
+  created_at: string;
+}
+
+export interface InvitePreview {
+  id: string;
+  name: string;
+  description: string;
+  cover_theme: CoverTheme;
+  member_count: number;
+}
+
+export interface PassageVerse {
+  verse: number;
+  text: string;
+}
+
+export interface PassageAttachment {
+  id: string;
+  reference: string;
+  book: string;
+  chapter: number;
+  verseStart?: number;
+  verseEnd?: number;
+  translation: string;
+  translationName?: string;
+  text: string;
+  verses?: PassageVerse[];
+}
+
+export interface MediaAttachment {
+  id: string;
+  type: 'image' | 'video' | 'audio';
+  url: string;
+  caption: string;
+  storagePath?: string;
+}
+
+export interface LinkAttachment {
+  id: string;
+  url: string;
+  title: string;
+  description: string;
+}
+
+export interface Topic {
+  id: string;
+  group_id: string;
+  author_id: string;
+  title: string;
+  body: string;
+  passages: PassageAttachment[];
+  media: MediaAttachment[];
+  links: LinkAttachment[];
+  is_pinned: boolean;
+  created_at: string;
+  updated_at: string;
+  author?: Profile;
+  reply_count?: number;
+}
+
+export interface TopicReply {
+  id: string;
+  topic_id: string;
+  group_id: string;
+  author_id: string;
+  body: string;
+  passage: PassageAttachment | null;
+  created_at: string;
+  updated_at: string;
+  author?: Profile;
+}
+
+export type ReactionType = 'amen' | 'insight' | 'heart' | 'pray';
+
+export interface TopicReaction {
+  id: string;
+  topic_id: string;
+  group_id: string;
+  user_id: string;
+  emoji: ReactionType;
+  created_at: string;
+}
