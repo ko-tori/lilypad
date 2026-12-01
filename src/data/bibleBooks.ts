@@ -9,12 +9,11 @@ export interface BibleBook {
 }
 
 export const BIBLE_TRANSLATIONS = [
-  { id: 'bsb', label: 'BSB', name: 'Berean Standard Bible' },
   { id: 'web', label: 'WEB', name: 'World English Bible' },
+  { id: 'bsb', label: 'BSB', name: 'Berean Standard Bible' },
   { id: 'kjv', label: 'KJV', name: 'King James Version' },
   { id: 'asv', label: 'ASV', name: 'American Standard Version' },
   { id: 'bbe', label: 'BBE', name: 'Bible in Basic English' },
-  { id: 'ylt', label: 'YLT', name: "Young's Literal Translation" },
 ] as const;
 
 export const BIBLE_BOOKS: BibleBook[] = [
@@ -305,7 +304,7 @@ export async function fetchBiblePassage(params: {
   verseEnd?: number;
   translation?: string;
 }): Promise<PassageAttachment> {
-  const { book, chapter, verseStart, verseEnd, translation = 'bsb' } = params;
+  const { book, chapter, verseStart, verseEnd, translation = 'web' } = params;
 
   if (translation.toLowerCase() === 'bsb') {
     return fetchBsbPassage({ book, chapter, verseStart, verseEnd });
