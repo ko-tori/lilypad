@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, Users, MessageSquareHeart, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { LilyPadLogo } from '../components/Layout';
+import { PeekingFrog, ReadingFrog } from '../components/CuteFrogs';
 
 export function AuthPage() {
   const { signIn, signUp } = useAuth();
@@ -102,15 +103,22 @@ export function AuthPage() {
           </div>
         </div>
 
-        <blockquote className="border-l-2 border-[#7ac29a]/60 pl-4 font-scripture text-sm italic text-[#cbe5d6]">
-          “He leads me beside still waters. He restores my soul.”
-          <span className="not-italic block mt-1 text-xs text-[#9ecbb2]">— Psalm 23:2–3</span>
-        </blockquote>
+        <div className="flex items-end justify-between gap-4">
+          <blockquote className="border-l-2 border-[#7ac29a]/60 pl-4 font-scripture text-sm italic text-[#cbe5d6]">
+            “He leads me beside still waters. He restores my soul.”
+            <span className="not-italic block mt-1 text-xs text-[#9ecbb2]">— Psalm 23:2–3</span>
+          </blockquote>
+          <ReadingFrog size={118} className="shrink-0 hidden sm:block drop-shadow-md" />
+        </div>
       </div>
 
       {/* Right auth card */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-8 shadow-sm">
+        <div className="relative w-full max-w-md pt-6">
+          <div className="flex justify-center -mb-2.5 relative z-10">
+            <PeekingFrog />
+          </div>
+          <div className="w-full rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-8 shadow-sm">
           {confirmationSent ? (
             <div className="text-center space-y-4 py-4">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#e3efe7] text-[#275340]">
@@ -247,6 +255,7 @@ export function AuthPage() {
               </form>
             </>
           )}
+          </div>
         </div>
       </div>
     </div>

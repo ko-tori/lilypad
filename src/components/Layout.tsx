@@ -4,6 +4,7 @@ import { LogOut, User, X, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getInitials } from '../lib/themes';
 import { supabase } from '../lib/supabase';
+import { PondFrogBuddy } from './CuteFrogs';
 
 export function LilyPadLogo({ size = 32 }: { size?: number }) {
   return (
@@ -132,8 +133,11 @@ export function Layout({
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-7 sm:px-6">{children}</main>
 
-      <footer className="border-t border-[#e8e2d5] py-6 text-center text-xs text-[#7a877f]">
-        LilyPad · Gather around Scripture at your own pace
+      <footer className="border-t border-[#e8e2d5] py-5 text-center text-xs text-[#7a877f]">
+        <div className="inline-flex items-center gap-2.5">
+          <PondFrogBuddy size={34} />
+          <span>LilyPad · Gather around Scripture at your own pace</span>
+        </div>
       </footer>
 
       {profileOpen && (

@@ -4,6 +4,7 @@ import { Users, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { LilyPadLogo } from '../components/Layout';
+import { PeekingFrog } from '../components/CuteFrogs';
 import { GROUP_THEMES } from '../lib/themes';
 import type { InvitePreview } from '../types';
 
@@ -66,7 +67,11 @@ export function JoinGroupPage() {
         <span className="font-scripture text-2xl font-semibold text-[#1b362b]">LilyPad</span>
       </Link>
 
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-sm">
+      <div className="w-full max-w-md">
+        <div className="flex justify-center -mb-2.5 relative z-10">
+          <PeekingFrog />
+        </div>
+        <div className="w-full overflow-hidden rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-sm">
         {loading || authLoading ? (
           <div className="flex flex-col items-center justify-center py-16 text-[#5f7067]">
             <Loader2 className="h-7 w-7 animate-spin text-[#316950] mb-3" />
@@ -143,6 +148,7 @@ export function JoinGroupPage() {
             </div>
           </>
         ) : null}
+        </div>
       </div>
     </div>
   );

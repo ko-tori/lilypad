@@ -13,6 +13,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
+import { PondFrogBuddy } from '../components/CuteFrogs';
 import { PassageCard } from '../components/PassageCard';
 import { PassageSelectorWidget } from '../components/PassageSelectorWidget';
 import { LinksList, MediaGallery } from '../components/MediaGallery';
@@ -399,9 +400,10 @@ export function TopicPage() {
           </div>
 
           {replies.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-6 text-center text-sm text-[#64756c]">
-              No reflections yet. Be the first to share what stood out to you!
-            </p>
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-6 text-center text-sm text-[#64756c]">
+              <PondFrogBuddy size={48} />
+              <p>No reflections yet. Be the first to share what stood out to you!</p>
+            </div>
           ) : (
             <div className="space-y-3.5">
               {replies.map((reply) => {

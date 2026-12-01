@@ -9,11 +9,11 @@ import {
   Check,
   X,
   ArrowRight,
-  Sparkles,
   Loader2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Layout } from '../components/Layout';
+import { PondFrogBuddy, ReadingFrog } from '../components/CuteFrogs';
 import { GROUP_THEMES, formatRelativeTime } from '../lib/themes';
 import type { CoverTheme, PendingInvitation, StudyGroup } from '../types';
 
@@ -212,13 +212,16 @@ export function DashboardPage() {
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="font-scripture text-3xl sm:text-4xl font-semibold text-[#1b362b]">
-              Your Study Groups
-            </h1>
-            <p className="mt-1 text-sm text-[#5c6e64]">
-              Choose a circle to read Scripture, open a new topic, or catch up on reflections.
-            </p>
+          <div className="flex items-center gap-3">
+            <div>
+              <h1 className="font-scripture text-3xl sm:text-4xl font-semibold text-[#1b362b]">
+                Your Study Groups
+              </h1>
+              <p className="mt-1 text-sm text-[#5c6e64]">
+                Choose a circle to read Scripture, open a new topic, or catch up on reflections.
+              </p>
+            </div>
+            <PondFrogBuddy size={44} className="hidden sm:inline-flex shrink-0" />
           </div>
         </div>
 
@@ -229,9 +232,9 @@ export function DashboardPage() {
             <span className="text-sm">Loading your study groups...</span>
           </div>
         ) : groups.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#cfc7b6] bg-[#fbfaf7] px-6 py-16 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e3efe7] text-[#275340] mb-4">
-              <Sparkles className="h-7 w-7" />
+          <div className="rounded-3xl border border-dashed border-[#cfc7b6] bg-[#fbfaf7] px-6 py-14 text-center">
+            <div className="mx-auto flex justify-center mb-3">
+              <ReadingFrog size={126} />
             </div>
             <h2 className="font-scripture text-2xl font-semibold text-[#1b362b]">
               Start your first Bible study group

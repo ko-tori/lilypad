@@ -22,6 +22,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor';
+import { ReadingFrog } from '../components/CuteFrogs';
 import { GROUP_THEMES, formatRelativeTime, getInitials } from '../lib/themes';
 import type { GroupInvitation, GroupMember, Profile, StudyGroup, Topic } from '../types';
 
@@ -361,9 +362,9 @@ export function GroupPage() {
             )}
 
             {topics.length === 0 && !editorOpen ? (
-              <div className="rounded-3xl border border-dashed border-[#cfc7b6] bg-[#fbfaf7] px-6 py-16 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e3efe7] text-[#275340] mb-4">
-                  <BookOpen className="h-6 w-6" />
+              <div className="rounded-3xl border border-dashed border-[#cfc7b6] bg-[#fbfaf7] px-6 py-14 text-center">
+                <div className="mx-auto flex justify-center mb-3">
+                  <ReadingFrog size={120} />
                 </div>
                 <h2 className="font-scripture text-2xl font-semibold text-[#1b362b]">
                   No discussion topics yet
