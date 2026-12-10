@@ -295,9 +295,8 @@ export function GrowingPondBanner({
           </g>
         )}
 
-        {/* Drifting Lily Pads + Ripples radiating from each pad (completely still at 0d) */}
-        <g className="pond-gust-layer pond-gust-pads">
-          {/* Stage 100+: Third small lily pad + Stage 365+ Celestial Lotus */}
+        {/* Dedicated Ripple Layer — synced with pad drift, always rendered UNDER all lily pads */}
+        <g className="pond-gust-layer pond-gust-pads" pointerEvents="none">
           {effectiveDays >= 100 && (
             <g className="pond-pad-drift-3">
               <ellipse
@@ -310,6 +309,67 @@ export function GrowingPondBanner({
                 fill="none"
                 className="pond-ripple-3"
               />
+            </g>
+          )}
+          {effectiveDays >= 1 && (
+            <g className="pond-pad-drift-1">
+              <ellipse
+                cx="78"
+                cy="51"
+                rx="30"
+                ry="11.5"
+                stroke={rippleStroke}
+                strokeWidth="1"
+                fill="none"
+                className="pond-ripple-1"
+              />
+              {mainJumping && (
+                <ellipse
+                  cx="78"
+                  cy="51"
+                  rx="30"
+                  ry="11.5"
+                  stroke={rippleStroke}
+                  strokeWidth="1.35"
+                  fill="none"
+                  className="pond-splash"
+                />
+              )}
+            </g>
+          )}
+          {effectiveDays >= 7 && (
+            <g className="pond-pad-drift-2">
+              <ellipse
+                cx="142"
+                cy="54"
+                rx="24"
+                ry="9"
+                stroke={rippleStroke}
+                strokeWidth="0.95"
+                fill="none"
+                className="pond-ripple-2"
+              />
+              {friendJumping && (
+                <ellipse
+                  cx="142"
+                  cy="54"
+                  rx="24"
+                  ry="9"
+                  stroke={rippleStroke}
+                  strokeWidth="1.25"
+                  fill="none"
+                  className="pond-splash"
+                />
+              )}
+            </g>
+          )}
+        </g>
+
+        {/* Drifting Lily Pads + Objects on them */}
+        <g className="pond-gust-layer pond-gust-pads">
+          {/* Stage 100+: Third small lily pad + Stage 365+ Celestial Lotus */}
+          {effectiveDays >= 100 && (
+            <g className="pond-pad-drift-3">
               <ellipse
                 cx="34"
                 cy="57"
@@ -334,30 +394,6 @@ export function GrowingPondBanner({
 
           {/* Main Lily Pad + Main Frog (jump + music note on click!) + Pink Lotus + Steaming Teacup */}
           <g className="pond-pad-drift-1">
-            {effectiveDays >= 1 && (
-              <ellipse
-                cx="78"
-                cy="51"
-                rx="30"
-                ry="11.5"
-                stroke={rippleStroke}
-                strokeWidth="1"
-                fill="none"
-                className="pond-ripple-1"
-              />
-            )}
-            {mainJumping && (
-              <ellipse
-                cx="78"
-                cy="51"
-                rx="30"
-                ry="11.5"
-                stroke={rippleStroke}
-                strokeWidth="1.35"
-                fill="none"
-                className="pond-splash"
-              />
-            )}
             <path
               d="M48 51C48 43 62 39 78 39C94 39 108 43 108 51C108 58 94 62 78 62C62 62 48 58 48 51Z"
               fill="#4F9A72"
@@ -451,28 +487,6 @@ export function GrowingPondBanner({
           {/* Stage 7+: Second Lily Pad + Stage 30+ Expressive Twin Reader Frog + Tiny Open Book */}
           {effectiveDays >= 7 && (
             <g className="pond-pad-drift-2">
-              <ellipse
-                cx="142"
-                cy="54"
-                rx="24"
-                ry="9"
-                stroke={rippleStroke}
-                strokeWidth="0.95"
-                fill="none"
-                className="pond-ripple-2"
-              />
-              {friendJumping && (
-                <ellipse
-                  cx="142"
-                  cy="54"
-                  rx="24"
-                  ry="9"
-                  stroke={rippleStroke}
-                  strokeWidth="1.25"
-                  fill="none"
-                  className="pond-splash"
-                />
-              )}
               <ellipse
                 cx="142"
                 cy="54"
