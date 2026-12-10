@@ -394,14 +394,28 @@ export function GrowingPondBanner({
           </g>
         )}
 
-        {/* Extra year stars bobbing up and down along the sky arc */}
+        {/* Extra year stars placed directly along the cubic Bézier sky arc M20 26 C48 2 136 2 164 26 */}
         {Array.from({ length: visibleExtraStars }).map((_, idx) => {
-          const cx = 48 + idx * 18;
-          const cy = 9 - Math.sin(((idx + 0.5) / Math.max(visibleExtraStars, 1)) * Math.PI) * 3;
+          const step = visibleExtraStars > 1 ? Math.min(0.13, 0.68 / (visibleExtraStars - 1)) : 0;
+          const t =
+            visibleExtraStars === 1
+              ? 0.5
+              : 0.5 + (idx - (visibleExtraStars - 1) / 2) * step;
+          const u = 1 - t;
+          const cx =
+            u * u * u * 20 +
+            3 * u * u * t * 48 +
+            3 * u * t * t * 136 +
+            t * t * t * 164;
+          const cy =
+            u * u * u * 26 +
+            3 * u * u * t * 2 +
+            3 * u * t * t * 2 +
+            t * t * t * 26;
           return (
             <path
               key={idx}
-              d={`M${cx} ${cy - 3.5} L${cx + 1.1} ${cy - 1.1} L${cx + 3.5} ${cy} L${cx + 1.1} ${cy + 1.1} L${cx} ${cy + 3.5} L${cx - 1.1} ${cy + 1.1} L${cx - 3.5} ${cy} L${cx - 1.1} ${cy - 1.1} Z`}
+              d={`M${cx.toFixed(1)} ${(cy - 3.5).toFixed(1)} L${(cx + 1.1).toFixed(1)} ${(cy - 1.1).toFixed(1)} L${(cx + 3.5).toFixed(1)} ${cy.toFixed(1)} L${(cx + 1.1).toFixed(1)} ${(cy + 1.1).toFixed(1)} L${cx.toFixed(1)} ${(cy + 3.5).toFixed(1)} L${(cx - 1.1).toFixed(1)} ${(cy + 1.1).toFixed(1)} L${(cx - 3.5).toFixed(1)} ${cy.toFixed(1)} L${(cx - 1.1).toFixed(1)} ${(cy - 1.1).toFixed(1)} Z`}
               fill="#F5C95B"
               stroke="#8C6B23"
               strokeWidth="0.6"
