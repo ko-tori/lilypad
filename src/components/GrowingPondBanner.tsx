@@ -148,28 +148,6 @@ export function GrowingPondBanner({
         <rect x="4" y="18" width="176" height="54" rx="27" fill="#CBE4D7" opacity="0.72" />
         <ellipse cx="92" cy="52" rx="76" ry="16" fill="#9AC7B0" opacity="0.35" />
 
-        {/* Faint expanding water ripples */}
-        <ellipse
-          cx="72"
-          cy="52"
-          rx="26"
-          ry="8"
-          stroke="#FFFFFF"
-          strokeWidth="1"
-          fill="none"
-          className="pond-ripple-1"
-        />
-        <ellipse
-          cx="132"
-          cy="54"
-          rx="18"
-          ry="6"
-          stroke="#FFFFFF"
-          strokeWidth="0.9"
-          fill="none"
-          className="pond-ripple-2"
-        />
-
         {/* Stage 100+: Graceful Koi Fish swimming slowly beneath the water */}
         {effectiveDays >= 100 && (
           <g className="pond-koi" opacity="0.88">
@@ -209,11 +187,21 @@ export function GrowingPondBanner({
           </g>
         )}
 
-        {/* Drifting Lily Pads + Objects on them (pushed gently further during wind gusts) */}
+        {/* Drifting Lily Pads + Ripples radiating from them (none at 0d) */}
         <g className="pond-gust-layer pond-gust-pads">
           {/* Stage 100+: Third small lily pad + Stage 365+ Celestial Lotus */}
           {effectiveDays >= 100 && (
             <g className="pond-pad-drift-3">
+              <ellipse
+                cx="30"
+                cy="55"
+                rx="17"
+                ry="7"
+                stroke="#FFFFFF"
+                strokeWidth="0.85"
+                fill="none"
+                className="pond-ripple-3"
+              />
               <ellipse
                 cx="30"
                 cy="55"
@@ -238,6 +226,30 @@ export function GrowingPondBanner({
 
           {/* Main Lily Pad + Main Frog (jump on click!) + Pink Lotus + Steaming Teacup */}
           <g className="pond-pad-drift-1">
+            {effectiveDays >= 1 && (
+              <ellipse
+                cx="72"
+                cy="50"
+                rx="30"
+                ry="11.5"
+                stroke="#FFFFFF"
+                strokeWidth="1"
+                fill="none"
+                className="pond-ripple-1"
+              />
+            )}
+            {mainJumping && (
+              <ellipse
+                cx="72"
+                cy="50"
+                rx="30"
+                ry="11.5"
+                stroke="#FFFFFF"
+                strokeWidth="1.3"
+                fill="none"
+                className="pond-splash"
+              />
+            )}
             <path
               d="M42 50C42 42 56 38 72 38C88 38 102 42 102 50C102 57 88 61 72 61C56 61 42 57 42 50Z"
               fill="#4F9A72"
@@ -316,6 +328,28 @@ export function GrowingPondBanner({
           {/* Stage 7+: Second Lily Pad + Stage 30+ Second Frog (also jumps on click!) */}
           {effectiveDays >= 7 && (
             <g className="pond-pad-drift-2">
+              <ellipse
+                cx="134"
+                cy="53"
+                rx="24"
+                ry="9"
+                stroke="#FFFFFF"
+                strokeWidth="0.95"
+                fill="none"
+                className="pond-ripple-2"
+              />
+              {friendJumping && (
+                <ellipse
+                  cx="134"
+                  cy="53"
+                  rx="24"
+                  ry="9"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.25"
+                  fill="none"
+                  className="pond-splash"
+                />
+              )}
               <ellipse
                 cx="134"
                 cy="53"

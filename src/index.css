@@ -138,8 +138,13 @@
 }
 
 @keyframes pond-ripple {
-  0% { transform: scale(0.65); opacity: 0.55; }
-  100% { transform: scale(1.45); opacity: 0; }
+  0% { transform: scale(0.92); opacity: 0.5; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+
+@keyframes pond-splash-ripple {
+  0% { transform: scale(0.95); opacity: 0.78; }
+  100% { transform: scale(1.52); opacity: 0; }
 }
 
 @keyframes pond-wing-flutter-l {
@@ -239,7 +244,17 @@
 .pond-ripple-2 {
   transform-box: fill-box;
   transform-origin: center;
-  animation: pond-ripple 5.4s ease-out 2.4s infinite;
+  animation: pond-ripple 5.4s ease-out 2.2s infinite;
+}
+.pond-ripple-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-ripple 5.8s ease-out 3.6s infinite;
+}
+.pond-splash {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-splash-ripple 0.75s ease-out forwards;
 }
 
 .pond-dragonfly { animation: pond-dragonfly-dart 7.8s ease-in-out infinite; }
