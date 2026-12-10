@@ -284,13 +284,13 @@ export function TopicPage() {
       supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
       supabase
         .from('topics')
-        .select('*, author:profiles(*)')
+        .select('*, author:profiles!topics_author_id_fkey(*)')
         .eq('id', topicId)
         .eq('group_id', groupId)
         .maybeSingle(),
       supabase
         .from('topic_replies')
-        .select('*, author:profiles(*)')
+        .select('*, author:profiles!topic_replies_author_id_fkey(*)')
         .eq('topic_id', topicId)
         .order('created_at', { ascending: true }),
       supabase.from('topic_reactions').select('*').eq('topic_id', topicId),
@@ -389,7 +389,7 @@ export function TopicPage() {
         links: payload.links,
       })
       .eq('id', topic.id)
-      .select('*, author:profiles(*)')
+      .select('*, author:profiles!topics_author_id_fkey(*)')
       .single();
 
     setSavingEdit(false);
@@ -503,7 +503,7 @@ export function TopicPage() {
         body,
         passage,
       })
-      .select('*, author:profiles(*)')
+      .select('*, author:profiles!topic_replies_author_id_fkey(*)')
       .single();
 
     if (!error && data) {

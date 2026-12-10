@@ -96,13 +96,13 @@ export function GroupPage() {
         supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
         supabase
           .from('topics')
-          .select('*, author:profiles(*), topic_replies(count)')
+          .select('*, author:profiles!topics_author_id_fkey(*), topic_replies(count)')
           .eq('group_id', groupId)
           .order('is_pinned', { ascending: false })
           .order('created_at', { ascending: false }),
         supabase
           .from('group_members')
-          .select('*, profile:profiles(*)')
+          .select('*, profile:profiles!group_members_user_id_fkey(*)')
           .eq('group_id', groupId)
           .order('joined_at', { ascending: true }),
         supabase
