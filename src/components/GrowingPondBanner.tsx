@@ -4,20 +4,19 @@ import { Sparkles } from 'lucide-react';
 interface PondStage {
   minDays: number;
   name: string;
-  caption: string;
 }
 
 const POND_STAGES: PondStage[] = [
-  { minDays: 0, name: 'Still Pond', caption: 'Reflect today to invite your first frog onto the pad' },
-  { minDays: 1, name: 'First Ripples', caption: 'A friendly frog has arrived — click it to make it jump!' },
-  { minDays: 3, name: 'Lotus Bloom', caption: 'A soft pink lotus blossom has opened on your pond' },
-  { minDays: 7, name: 'Dragonfly Visit', caption: 'A dragonfly darts over your 7-day pond and second pad' },
-  { minDays: 14, name: 'Tea by the Water', caption: 'Two weeks strong — warm steaming tea and golden ripples' },
-  { minDays: 30, name: 'Twin Readers', caption: '30-day milestone! Two frogs reading Scripture under fireflies' },
-  { minDays: 60, name: 'Sanctuary Garden', caption: '60 days! A glowing lantern and crown adorn your pond' },
-  { minDays: 100, name: 'Koi Waters', caption: '100 days! Graceful koi swim beneath a thriving third pad' },
-  { minDays: 200, name: 'Willow & Bridge', caption: '200 days! A garden bridge and swaying willows frame your pond' },
-  { minDays: 365, name: 'Year of Grace', caption: 'A full year together! Golden light and starlit lilies shine over the pond' },
+  { minDays: 0, name: 'Still Pond' },
+  { minDays: 1, name: 'First Ripples' },
+  { minDays: 3, name: 'Lotus Bloom' },
+  { minDays: 7, name: 'Dragonfly Visit' },
+  { minDays: 14, name: 'Tea by the Water' },
+  { minDays: 30, name: 'Twin Readers' },
+  { minDays: 60, name: 'Sanctuary Garden' },
+  { minDays: 100, name: 'Koi Waters' },
+  { minDays: 200, name: 'Willow & Bridge' },
+  { minDays: 365, name: 'Year of Grace' },
 ];
 
 export function GrowingPondBanner({
@@ -454,7 +453,6 @@ export function GrowingPondBanner({
             </span>
           )}
         </div>
-        <p className="text-xs text-[#4b6055]">{currentStage.caption}</p>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#d8e7de]">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#316950] to-[#68a586] transition-all duration-500"
