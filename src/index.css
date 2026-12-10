@@ -84,6 +84,210 @@
 }
 
 /* =========================================================
+   Living Pond Animations
+   ========================================================= */
+@keyframes pond-pad-drift-1 {
+  0%, 100% { transform: translate(0px, 0px); }
+  50% { transform: translate(2.8px, 0.6px); }
+}
+
+@keyframes pond-pad-drift-2 {
+  0%, 100% { transform: translate(0px, 0px); }
+  50% { transform: translate(-2.6px, 0.7px); }
+}
+
+@keyframes pond-pad-drift-3 {
+  0%, 100% { transform: translate(0px, 0px); }
+  50% { transform: translate(2.2px, -0.5px); }
+}
+
+@keyframes pond-frog-jump {
+  0% { transform: translateY(0) scale(1, 1); }
+  16% { transform: translateY(1.8px) scale(1.12, 0.86); }
+  46% { transform: translateY(-13px) scale(0.92, 1.1); }
+  76% { transform: translateY(1.2px) scale(1.06, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes pond-steam-rise {
+  0% { transform: translate(0px, 2px) scaleY(0.7); opacity: 0; }
+  25% { opacity: 0.75; }
+  75% { opacity: 0.45; }
+  100% { transform: translate(2.5px, -8px) scaleY(1.2); opacity: 0; }
+}
+
+@keyframes pond-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3.5deg); }
+}
+
+@keyframes pond-lantern-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes pond-glow-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes pond-firefly {
+  0%, 100% { opacity: 0.15; transform: translate(0px, 0px) scale(0.85); }
+  35% { opacity: 1; transform: translate(2.5px, -3px) scale(1.15); }
+  70% { opacity: 0.4; transform: translate(-1.5px, -1px) scale(0.95); }
+}
+
+@keyframes pond-ripple {
+  0% { transform: scale(0.65); opacity: 0.55; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+@keyframes pond-wing-flutter-l {
+  0%, 100% { transform: rotate(-18deg) scaleY(1); }
+  50% { transform: rotate(-36deg) scaleY(0.55); }
+}
+
+@keyframes pond-wing-flutter-r {
+  0%, 100% { transform: rotate(18deg) scaleY(1); }
+  50% { transform: rotate(36deg) scaleY(0.55); }
+}
+
+@keyframes pond-dragonfly-dart {
+  0%, 18% { transform: translate(0px, 0px); }
+  26%, 44% { transform: translate(16px, -6px); }
+  52%, 68% { transform: translate(-14px, -3px); }
+  78%, 90% { transform: translate(6px, 4px); }
+  100% { transform: translate(0px, 0px); }
+}
+
+@keyframes pond-koi-swim {
+  0% { transform: translate(0px, 0px) scaleX(1); }
+  45% { transform: translate(-36px, -2px) scaleX(1); }
+  50% { transform: translate(-36px, -1px) scaleX(-1); }
+  95% { transform: translate(2px, 1px) scaleX(-1); }
+  100% { transform: translate(0px, 0px) scaleX(1); }
+}
+
+@keyframes pond-koi-tail {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes pond-star-bob {
+  0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.78; }
+  50% { transform: translateY(-2.8px) scale(1.12); opacity: 1; }
+}
+
+@keyframes pond-breeze-streak {
+  0% { transform: translateX(-28px); opacity: 0; }
+  30% { opacity: 0.45; }
+  75% { opacity: 0.35; }
+  100% { transform: translateX(46px); opacity: 0; }
+}
+
+.pond-pad-drift-1 { animation: pond-pad-drift-1 11s ease-in-out infinite; }
+.pond-pad-drift-2 { animation: pond-pad-drift-2 13.5s ease-in-out infinite; }
+.pond-pad-drift-3 { animation: pond-pad-drift-3 12s ease-in-out infinite; }
+
+.pond-frog-clickable {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  cursor: pointer;
+}
+.pond-frog-jumping {
+  animation: pond-frog-jump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pond-steam-1 { animation: pond-steam-rise 2.6s ease-out infinite; }
+.pond-steam-2 { animation: pond-steam-rise 2.6s ease-out 1.3s infinite; }
+
+.pond-willow {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: pond-sway 5.5s ease-in-out infinite;
+  transition: transform 0.9s ease-out;
+}
+.pond-willow-2 {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: pond-sway 6.2s ease-in-out 0.6s infinite;
+  transition: transform 0.9s ease-out;
+}
+.pond-lotus-sway {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pond-sway 6.8s ease-in-out infinite;
+}
+.pond-lantern {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: pond-lantern-sway 4.8s ease-in-out infinite;
+}
+.pond-glow { animation: pond-glow-pulse 3.4s ease-in-out infinite; }
+.pond-glow-slow { animation: pond-glow-pulse 5.2s ease-in-out infinite; }
+
+.pond-firefly-1 { animation: pond-firefly 3.4s ease-in-out infinite; }
+.pond-firefly-2 { animation: pond-firefly 4.1s ease-in-out 1.2s infinite; }
+.pond-firefly-3 { animation: pond-firefly 3.7s ease-in-out 2.1s infinite; }
+
+.pond-ripple-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-ripple 4.8s ease-out infinite;
+}
+.pond-ripple-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-ripple 5.4s ease-out 2.4s infinite;
+}
+
+.pond-dragonfly { animation: pond-dragonfly-dart 7.8s ease-in-out infinite; }
+.pond-wing-l {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: pond-wing-flutter-l 0.16s ease-in-out infinite;
+}
+.pond-wing-r {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: pond-wing-flutter-r 0.16s ease-in-out infinite;
+}
+
+.pond-koi {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-koi-swim 15s ease-in-out infinite;
+}
+.pond-koi-tail {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: pond-koi-tail 0.65s ease-in-out infinite;
+}
+
+.pond-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-star-bob 3.2s ease-in-out infinite;
+}
+
+/* Occasional gust of wind pushes willow, lantern, pads & steam further */
+.pond-gust-layer {
+  transition: transform 1.1s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+.pond-gust .pond-gust-pads {
+  transform: translateX(4.5px);
+}
+.pond-gust .pond-gust-sway {
+  transform: rotate(10deg);
+}
+.pond-gust .pond-gust-lantern {
+  transform: rotate(13deg);
+}
+.pond-breeze {
+  animation: pond-breeze-streak 2.1s ease-in-out forwards;
+}
+
+/* =========================================================
    Moonlit Pond Dark Mode (html.dark)
    ========================================================= */
 html.dark body {
