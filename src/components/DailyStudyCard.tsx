@@ -121,11 +121,18 @@ export function DailyStudyCard({
               {dailyTopic.title}
             </Link>
 
-            {dailyTopic.passages?.[0]?.text && (
+            {dailyTopic.passages?.[0]?.text ? (
               <p className="font-scripture italic text-sm sm:text-[0.98rem] text-[#354b40] line-clamp-2 leading-relaxed">
                 “{dailyTopic.passages[0].text}”
               </p>
-            )}
+            ) : dailyTopic.body ? (
+              <p className="text-sm text-[#4a5d53] line-clamp-2 leading-relaxed">
+                {dailyTopic.body
+                  .replace(/^##\s+.*$/gm, '')
+                  .replace(/[*_`>-]/g, '')
+                  .trim()}
+              </p>
+            ) : null}
           </div>
 
           <Link
