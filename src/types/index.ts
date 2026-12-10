@@ -16,6 +16,7 @@ export interface StudyGroup {
   description: string;
   cover_theme: CoverTheme;
   invite_code: string;
+  daily_themes?: string[];
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -125,6 +126,17 @@ export interface GroupDailyStreaks {
   group_total_days: number;
   today_responder_ids: string[];
   members: MemberStreak[];
+  my_restores_used_this_month?: number;
+  my_restores_limit?: number;
+  my_can_restore_date?: string | null;
+}
+
+export interface TopicBookmark {
+  id: string;
+  user_id: string;
+  topic_id: string;
+  group_id: string;
+  created_at: string;
 }
 
 export interface TopicReply {

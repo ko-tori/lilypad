@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, User, X, Check } from 'lucide-react';
+import { LogOut, User, X, Check, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { getInitials } from '../lib/themes';
 import { supabase } from '../lib/supabase';
 import { PondFrogBuddy } from './CuteFrogs';
@@ -43,6 +44,7 @@ export function Layout({
   headerRight?: React.ReactNode;
 }) {
   const { profile, signOut, refreshProfile } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
@@ -96,8 +98,17 @@ export function Layout({
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {headerRight}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-lg p-2 text-[#5c6e64] hover:bg-[#ece7dc] hover:text-[#1d2b24] transition-colors cursor-pointer"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Moonlit Pond Dark Mode'}
+              aria-label="Toggle dark mode"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-[#f5d27a]" /> : <Moon className="h-4 w-4" />}
+            </button>
             {profile && (
               <div className="flex items-center gap-2 pl-2 border-l border-[#e5dfd2]">
                 <button

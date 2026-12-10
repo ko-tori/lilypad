@@ -10,8 +10,12 @@ import {
   X,
   ArrowRight,
   Loader2,
+  Bookmark,
+  Bell,
+  MessageSquare,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { PondFrogBuddy, ReadingFrog } from '../components/CuteFrogs';
 import { GROUP_THEMES, formatRelativeTime } from '../lib/themes';
@@ -22,10 +26,33 @@ interface GroupSummary extends StudyGroup {
   topic_count: number;
 }
 
+interface CatchUpItem {
+  id: string;
+  group_id: string;
+  group_name: string;
+  title: string;
+  updated_at: string;
+  reply_count: number;
+  is_unread: boolean;
+}
+
+interface SavedBookmarkItem {
+  id: string;
+  topic_id: string;
+  group_id: string;
+  group_name: string;
+  topic_title: string;
+  passage_ref?: string;
+  created_at: string;
+}
+
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
+  const [catchUp, setCatchUp] = useState<CatchUpItem[]>([]);
+  const [bookmarks, setBookmarks] = useState<SavedBookmarkItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Create group modal
@@ -44,12 +71,28 @@ export function DashboardPage() {
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
-    const [groupsRes, invRes] = await Promise.all([
+    const [groupsRes, invRes, recentTopicsRes, readsRes, bookmarksRes] = await Promise.all([
       supabase
         .from('study_groups')
         .select('*, group_members(count), topics(count)')
         .order('updated_at', { ascending: false }),
       supabase.rpc('get_my_pending_invitations'),
+      supabase
+        .from('topics')
+        .select('id, group_id, title, updated_at, study_groups(name), topic_replies(count)')
+        .order('updated_at', { ascending: false })
+        .limit(8),
+      user
+        ? supabase.from('topic_reads').select('topic_id, last_read_at').eq('user_id', user.id)
+        : Promise.resolve({ data: null, error: null }),
+      user
+        ? supabase
+            .from('topic_bookmarks')
+            .select('id, topic_id, group_id, created_at, topics(title, passages), study_groups(name)')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(12)
+        : Promise.resolve({ data: null, error: null }),
     ]);
 
     if (!groupsRes.error && groupsRes.data) {
@@ -68,8 +111,57 @@ export function DashboardPage() {
     if (!invRes.error && invRes.data) {
       setInvitations(invRes.data as PendingInvitation[]);
     }
+
+    const readLookup = new Map<string, string>();
+    if (!readsRes.error && readsRes.data) {
+      for (const r of readsRes.data as Array<{ topic_id: string; last_read_at: string }>) {
+        readLookup.set(r.topic_id, r.last_read_at);
+      }
+    }
+
+    if (!recentTopicsRes.error && recentTopicsRes.data) {
+      const items: CatchUpItem[] = recentTopicsRes.data.map((t: Record<string, unknown>) => {
+        const sg = t.study_groups as { name: string } | null;
+        const rep = t.topic_replies as Array<{ count: number }> | undefined;
+        const lastRead = readLookup.get(t.id as string);
+        const updatedAt = t.updated_at as string;
+        const isUnread =
+          !lastRead || new Date(updatedAt).getTime() > new Date(lastRead).getTime();
+        return {
+          id: t.id as string,
+          group_id: t.group_id as string,
+          group_name: sg?.name || 'Study Group',
+          title: t.title as string,
+          updated_at: updatedAt,
+          reply_count: rep?.[0]?.count ?? 0,
+          is_unread: isUnread,
+        };
+      });
+      setCatchUp(items);
+    }
+
+    if (!bookmarksRes.error && bookmarksRes.data) {
+      const bmItems: SavedBookmarkItem[] = bookmarksRes.data
+        .map((b: Record<string, unknown>) => {
+          const t = b.topics as { title: string; passages?: Array<{ reference: string }> } | null;
+          const sg = b.study_groups as { name: string } | null;
+          if (!t) return null;
+          return {
+            id: b.id as string,
+            topic_id: b.topic_id as string,
+            group_id: b.group_id as string,
+            group_name: sg?.name || 'Study Group',
+            topic_title: t.title,
+            passage_ref: t.passages?.[0]?.reference,
+            created_at: b.created_at as string,
+          };
+        })
+        .filter(Boolean) as SavedBookmarkItem[];
+      setBookmarks(bmItems);
+    }
+
     setLoading(false);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadDashboard();
@@ -301,6 +393,91 @@ export function DashboardPage() {
                 </Link>
               );
             })}
+          </div>
+        )}
+
+        {/* Catch-Up Feed & Personal Bookmarks */}
+        {!loading && (catchUp.length > 0 || bookmarks.length > 0) && (
+          <div className="grid gap-6 lg:grid-cols-12 pt-2">
+            {/* Catch-Up Feed */}
+            <section className="lg:col-span-7 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
+                <Bell className="h-4 w-4" />
+                <span>Catch-Up Feed</span>
+              </div>
+              <div className="divide-y divide-[#ece7dc] overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7]">
+                {catchUp.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={`/groups/${item.group_id}/topics/${item.id}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-white transition-colors"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        {item.is_unread && (
+                          <span className="inline-block h-2 w-2 rounded-full bg-[#275340] shrink-0" />
+                        )}
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64756c] truncate">
+                          {item.group_name}
+                        </span>
+                        <span className="text-[11px] text-[#85948b]">
+                          · {formatRelativeTime(item.updated_at)}
+                        </span>
+                      </div>
+                      <p className="font-scripture text-base font-semibold text-[#1b362b] truncate">
+                        {item.title}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 text-xs text-[#64756c]">
+                      <span className="inline-flex items-center gap-1">
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        {item.reply_count}
+                      </span>
+                      {item.is_unread && (
+                        <span className="rounded-full bg-[#e3efe7] px-2 py-0.5 text-[10px] font-bold text-[#1f4736]">
+                          New
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            {/* Personal Bookmarks */}
+            <section className="lg:col-span-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
+                <Bookmark className="h-4 w-4" />
+                <span>Saved Bookmarks ({bookmarks.length})</span>
+              </div>
+              {bookmarks.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-6 text-center text-xs text-[#64756c]">
+                  Tap the bookmark icon on any study topic to save it here for quick reference.
+                </div>
+              ) : (
+                <div className="divide-y divide-[#ece7dc] overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7]">
+                  {bookmarks.map((bm) => (
+                    <Link
+                      key={bm.id}
+                      to={`/groups/${bm.group_id}/topics/${bm.topic_id}`}
+                      className="block px-4 py-3.5 hover:bg-white transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#64756c]">
+                        <span className="font-semibold truncate">{bm.group_name}</span>
+                        {bm.passage_ref && (
+                          <span className="rounded-full bg-[#eef4f0] px-2 py-0.5 font-semibold text-[#234a38] shrink-0">
+                            {bm.passage_ref}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 font-scripture text-base font-semibold text-[#1b362b] truncate">
+                        {bm.topic_title}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
       </div>

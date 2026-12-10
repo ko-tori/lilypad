@@ -14,7 +14,29 @@ export const BIBLE_TRANSLATIONS = [
   { id: 'kjv', label: 'KJV', name: 'King James Version' },
   { id: 'asv', label: 'ASV', name: 'American Standard Version' },
   { id: 'bbe', label: 'BBE', name: 'Bible in Basic English' },
+  { id: 'cmn_cu1', label: '和合本(简)', name: '新标点和合本 (Chinese Union Simplified)' },
+  { id: 'cmn_cuv', label: '和合本(繁)', name: '新標點和合本 (Chinese Union Traditional)' },
+  { id: 'cmn_cbs', label: '当代译本(简)', name: '圣经当代译本 (Chinese Contemporary Simplified)' },
+  { id: 'cmn_cbt', label: '當代譯本(繁)', name: '聖經當代譯本 (Chinese Contemporary Traditional)' },
 ] as const;
+
+export const READER_QUICK_TRANSLATIONS = [
+  { id: 'web', label: 'WEB' },
+  { id: 'bsb', label: 'BSB' },
+  { id: 'kjv', label: 'KJV' },
+  { id: 'cmn_cu1', label: '和合本简' },
+  { id: 'cmn_cuv', label: '和合本繁' },
+  { id: 'cmn_cbs', label: '当代简' },
+  { id: 'cmn_cbt', label: '當代繁' },
+] as const;
+
+const HELLOAO_TRANSLATIONS: Record<string, { apiId: string; label: string; name: string; isCjk?: boolean }> = {
+  bsb: { apiId: 'BSB', label: 'BSB', name: 'Berean Standard Bible' },
+  cmn_cu1: { apiId: 'cmn_cu1', label: '和合本(简)', name: '新标点和合本', isCjk: true },
+  cmn_cuv: { apiId: 'cmn_cuv', label: '和合本(繁)', name: '新標點和合本', isCjk: true },
+  cmn_cbs: { apiId: 'cmn_cbs', label: '当代译本(简)', name: '圣经当代译本', isCjk: true },
+  cmn_cbt: { apiId: 'cmn_cbt', label: '當代譯本(繁)', name: '聖經當代譯本', isCjk: true },
+};
 
 export const BIBLE_BOOKS: BibleBook[] = [
   // Old Testament (39)
@@ -221,7 +243,8 @@ interface HelloAoChapterResponse {
 }
 
 function extractHelloAoVerseText(
-  parts: Array<string | { text?: string; noteId?: number; lineBreak?: boolean }> = []
+  parts: Array<string | { text?: string; noteId?: number; lineBreak?: boolean }> = [],
+  isCjk = false
 ): string {
   const chunks: string[] = [];
   for (const part of parts) {
@@ -231,6 +254,9 @@ function extractHelloAoVerseText(
       chunks.push(part.text);
     }
   }
+  if (isCjk) {
+    return chunks.join('').replace(/\s+/g, '').trim();
+  }
   return chunks
     .join(' ')
     .replace(/\s+([,.;:!?])/g, '$1')
@@ -238,22 +264,24 @@ function extractHelloAoVerseText(
     .trim();
 }
 
-async function fetchBsbPassage(params: {
+async function fetchHelloAoPassage(params: {
   book: string;
   chapter: number;
   verseStart?: number;
   verseEnd?: number;
+  translationKey: string;
 }): Promise<PassageAttachment> {
-  const { book, chapter, verseStart, verseEnd } = params;
+  const { book, chapter, verseStart, verseEnd, translationKey } = params;
+  const meta = HELLOAO_TRANSLATIONS[translationKey];
   const bookInfo = BIBLE_BOOKS.find((b) => b.name === book);
-  if (!bookInfo) {
-    throw new Error(`Unknown book "${book}".`);
+  if (!bookInfo || !meta) {
+    throw new Error(`Unknown book "${book}" or translation.`);
   }
 
-  const url = `https://bible.helloao.org/api/BSB/${bookInfo.usfm}/${chapter}.json`;
+  const url = `https://bible.helloao.org/api/${meta.apiId}/${bookInfo.usfm}/${chapter}.json`;
   const res = await fetch(url);
   if (!res.ok) {
-    throw new Error(`Could not find ${book} ${chapter} in BSB.`);
+    throw new Error(`Could not find ${book} ${chapter} in ${meta.label}.`);
   }
 
   const data = (await res.json()) as HelloAoChapterResponse;
@@ -261,7 +289,7 @@ async function fetchBsbPassage(params: {
     .filter((item) => item.type === 'verse' && typeof item.number === 'number')
     .map((item) => ({
       verse: item.number!,
-      text: extractHelloAoVerseText(item.content),
+      text: extractHelloAoVerseText(item.content, meta.isCjk),
     }))
     .filter((v) => v.text.length > 0);
 
@@ -273,7 +301,7 @@ async function fetchBsbPassage(params: {
 
   if (selected.length === 0) {
     const ref = formatReference(book, chapter, verseStart, verseEnd);
-    throw new Error(`Could not find "${ref}" in BSB. Check the verse numbers.`);
+    throw new Error(`Could not find "${ref}" in ${meta.label}. Check the verse numbers.`);
   }
 
   const reference = formatReference(
@@ -290,9 +318,9 @@ async function fetchBsbPassage(params: {
     chapter,
     verseStart: selected[0].verse,
     verseEnd: selected[selected.length - 1].verse,
-    translation: 'BSB',
-    translationName: 'Berean Standard Bible',
-    text: selected.map((v) => v.text).join(' '),
+    translation: meta.label,
+    translationName: meta.name,
+    text: selected.map((v) => v.text).join(meta.isCjk ? '' : ' '),
     verses: selected,
   };
 }
@@ -305,9 +333,10 @@ export async function fetchBiblePassage(params: {
   translation?: string;
 }): Promise<PassageAttachment> {
   const { book, chapter, verseStart, verseEnd, translation = 'web' } = params;
+  const key = translation.toLowerCase();
 
-  if (translation.toLowerCase() === 'bsb') {
-    return fetchBsbPassage({ book, chapter, verseStart, verseEnd });
+  if (HELLOAO_TRANSLATIONS[key]) {
+    return fetchHelloAoPassage({ book, chapter, verseStart, verseEnd, translationKey: key });
   }
 
   const reference = formatReference(book, chapter, verseStart, verseEnd);

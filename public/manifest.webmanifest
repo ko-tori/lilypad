@@ -1,0 +1,18 @@
+{
+  "name": "LilyPad — Async Bible Study",
+  "short_name": "LilyPad",
+  "description": "A serene, asynchronous Bible study space for small groups to gather around Scripture at their own pace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#234a38",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Plus,
   X,
   Sun,
+  Bookmark,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -60,6 +61,8 @@ function ReplyComposer({
   onCancel,
   autoFocus = false,
   compact = false,
+  injectedQuote,
+  onQuoteConsumed,
 }: {
   label: string;
   placeholder: string;
@@ -68,13 +71,26 @@ function ReplyComposer({
   onCancel?: () => void;
   autoFocus?: boolean;
   compact?: boolean;
+  injectedQuote?: string | null;
+  onQuoteConsumed?: () => void;
 }) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [body, setBody] = useState('');
   const [passage, setPassage] = useState<PassageAttachment | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [pending, setPending] = useState<PendingPassageState>(EMPTY_PENDING);
   const [confirmUnattached, setConfirmUnattached] = useState(false);
   const [posting, setPosting] = useState(false);
+
+  useEffect(() => {
+    if (!injectedQuote) return;
+    setBody((prev) => (prev.trim() ? `${prev.trim()}\n\n${injectedQuote}` : injectedQuote));
+    onQuoteConsumed?.();
+    requestAnimationFrame(() => {
+      textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      textareaRef.current?.focus();
+    });
+  }, [injectedQuote, onQuoteConsumed]);
 
   const doPost = async (overridePassage?: PassageAttachment | null) => {
     const finalPassage = overridePassage !== undefined ? overridePassage : passage;
@@ -167,6 +183,7 @@ function ReplyComposer({
       )}
 
       <textarea
+        ref={textareaRef}
         rows={compact ? 2 : 3}
         autoFocus={autoFocus}
         value={body}
@@ -248,36 +265,53 @@ export function TopicPage() {
   const [editing, setEditing] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [quotedVerseText, setQuotedVerseText] = useState<string | null>(null);
 
   const loadTopic = useCallback(async () => {
     if (!groupId || !topicId) return;
     setLoading(true);
 
-    const [groupRes, topicRes, repliesRes, reactionsRes, replyReactionsRes, memberRes] =
-      await Promise.all([
-        supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
-        supabase
-          .from('topics')
-          .select('*, author:profiles(*)')
-          .eq('id', topicId)
-          .eq('group_id', groupId)
-          .maybeSingle(),
-        supabase
-          .from('topic_replies')
-          .select('*, author:profiles(*)')
-          .eq('topic_id', topicId)
-          .order('created_at', { ascending: true }),
-        supabase.from('topic_reactions').select('*').eq('topic_id', topicId),
-        supabase.from('reply_reactions').select('*').eq('topic_id', topicId),
-        user
-          ? supabase
-              .from('group_members')
-              .select('role')
-              .eq('group_id', groupId)
-              .eq('user_id', user.id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
+    const [
+      groupRes,
+      topicRes,
+      repliesRes,
+      reactionsRes,
+      replyReactionsRes,
+      memberRes,
+      bookmarkRes,
+    ] = await Promise.all([
+      supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
+      supabase
+        .from('topics')
+        .select('*, author:profiles(*)')
+        .eq('id', topicId)
+        .eq('group_id', groupId)
+        .maybeSingle(),
+      supabase
+        .from('topic_replies')
+        .select('*, author:profiles(*)')
+        .eq('topic_id', topicId)
+        .order('created_at', { ascending: true }),
+      supabase.from('topic_reactions').select('*').eq('topic_id', topicId),
+      supabase.from('reply_reactions').select('*').eq('topic_id', topicId),
+      user
+        ? supabase
+            .from('group_members')
+            .select('role')
+            .eq('group_id', groupId)
+            .eq('user_id', user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      user
+        ? supabase
+            .from('topic_bookmarks')
+            .select('id')
+            .eq('topic_id', topicId)
+            .eq('user_id', user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
 
     if (groupRes.data) setGroup(groupRes.data as StudyGroup);
     if (topicRes.data) {
@@ -285,6 +319,18 @@ export function TopicPage() {
         ...(topicRes.data as unknown as Topic),
         author: (topicRes.data as Record<string, unknown>).author as Profile | undefined,
       });
+      // Mark topic as read for unread indicator tracking
+      if (user) {
+        void supabase.from('topic_reads').upsert(
+          {
+            user_id: user.id,
+            topic_id: topicId,
+            group_id: groupId,
+            last_read_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,topic_id' }
+        );
+      }
     }
     if (repliesRes.data) {
       setReplies(repliesRes.data as unknown as TopicReply[]);
@@ -299,6 +345,7 @@ export function TopicPage() {
       const role = (memberRes.data as { role: string }).role;
       setIsAdmin(role === 'owner' || role === 'admin');
     }
+    setIsBookmarked(Boolean(bookmarkRes.data));
 
     setLoading(false);
   }, [groupId, topicId, user]);
@@ -362,6 +409,25 @@ export function TopicPage() {
       .eq('id', topic.id);
     if (!error) {
       setTopic((prev) => (prev ? { ...prev, is_pinned: nextPinned } : prev));
+    }
+  };
+
+  const handleToggleBookmark = async () => {
+    if (!topic || !user) return;
+    if (isBookmarked) {
+      setIsBookmarked(false);
+      await supabase
+        .from('topic_bookmarks')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('topic_id', topic.id);
+    } else {
+      setIsBookmarked(true);
+      await supabase.from('topic_bookmarks').insert({
+        user_id: user.id,
+        topic_id: topic.id,
+        group_id: topic.group_id,
+      });
     }
   };
 
@@ -638,40 +704,56 @@ export function TopicPage() {
             {group.name}
           </Link>
 
-          {canManageTopic && !editing && (
-            <div className="flex items-center gap-1.5">
-              {isAdmin && (
+          <div className="flex items-center gap-1.5">
+            {!editing && (
+              <button
+                type="button"
+                onClick={handleToggleBookmark}
+                className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  isBookmarked
+                    ? 'bg-[#e3efe7] text-[#234a38]'
+                    : 'text-[#5c6e64] hover:bg-[#ece7dc]'
+                }`}
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-[#234a38]' : ''}`} />
+                {isBookmarked ? 'Saved' : 'Save'}
+              </button>
+            )}
+            {canManageTopic && !editing && (
+              <>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleTogglePin}
+                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      topic.is_pinned
+                        ? 'bg-[#e3efe7] text-[#234a38]'
+                        : 'text-[#5c6e64] hover:bg-[#ece7dc]'
+                    }`}
+                  >
+                    <Pin className="h-3.5 w-3.5" />
+                    {topic.is_pinned ? 'Pinned' : 'Pin'}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={handleTogglePin}
-                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    topic.is_pinned
-                      ? 'bg-[#e3efe7] text-[#234a38]'
-                      : 'text-[#5c6e64] hover:bg-[#ece7dc]'
-                  }`}
+                  onClick={() => setEditing(true)}
+                  className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
                 >
-                  <Pin className="h-3.5 w-3.5" />
-                  {topic.is_pinned ? 'Pinned' : 'Pin'}
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Edit
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteTopic}
-                className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={handleDeleteTopic}
+                  className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {editing ? (
@@ -723,7 +805,12 @@ export function TopicPage() {
             {topic.passages && topic.passages.length > 0 && (
               <div className="space-y-3.5">
                 {topic.passages.map((p) => (
-                  <PassageCard key={p.id} passage={p} />
+                  <PassageCard
+                    key={p.id}
+                    passage={p}
+                    allowTranslationSwitch
+                    onQuoteVerse={(q) => setQuotedVerseText(q)}
+                  />
                 ))}
               </div>
             )}
@@ -813,6 +900,8 @@ export function TopicPage() {
             label="Add Your Reflection"
             placeholder="Share a reflection, question, or prayer thought... (Markdown supported)"
             submitLabel="Post Reflection"
+            injectedQuote={quotedVerseText}
+            onQuoteConsumed={() => setQuotedVerseText(null)}
             onSubmit={(b, p) => handleCreateReply(b, p, null)}
           />
         </section>
