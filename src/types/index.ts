@@ -100,10 +100,31 @@ export interface Topic {
   media: MediaAttachment[];
   links: LinkAttachment[];
   is_pinned: boolean;
+  daily_pool_id?: string | null;
+  daily_date?: string | null;
   created_at: string;
   updated_at: string;
   author?: Profile;
   reply_count?: number;
+}
+
+export interface MemberStreak {
+  user_id: string;
+  display_name: string;
+  avatar_color: string;
+  current_streak: number;
+  longest_streak: number;
+  total_days: number;
+  completed_today: boolean;
+}
+
+export interface GroupDailyStreaks {
+  group_current_streak: number;
+  group_longest_streak: number;
+  group_active_today: boolean;
+  group_total_days: number;
+  today_responder_ids: string[];
+  members: MemberStreak[];
 }
 
 export interface TopicReply {

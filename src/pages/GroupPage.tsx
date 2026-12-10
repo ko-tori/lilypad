@@ -17,14 +17,30 @@ import {
   Trash2,
   Loader2,
   LogOut,
+  Flame,
+  Sun,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor';
 import { ReadingFrog } from '../components/CuteFrogs';
-import { GROUP_THEMES, formatRelativeTime, getInitials } from '../lib/themes';
-import type { GroupInvitation, GroupMember, Profile, StudyGroup, Topic } from '../types';
+import { DailyStudyCard } from '../components/DailyStudyCard';
+import {
+  GROUP_THEMES,
+  formatCalendarDate,
+  formatRelativeTime,
+  getInitials,
+  getLocalDateIso,
+} from '../lib/themes';
+import type {
+  GroupDailyStreaks,
+  GroupInvitation,
+  GroupMember,
+  Profile,
+  StudyGroup,
+  Topic,
+} from '../types';
 
 export function GroupPage() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -33,10 +49,13 @@ export function GroupPage() {
 
   const [group, setGroup] = useState<StudyGroup | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [streaks, setStreaks] = useState<GroupDailyStreaks | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+
+  const todayIso = getLocalDateIso();
 
   const [tab, setTab] = useState<'topics' | 'members'>('topics');
   const [editorOpen, setEditorOpen] = useState(false);
@@ -54,8 +73,15 @@ export function GroupPage() {
   const loadGroup = useCallback(async () => {
     if (!groupId) return;
     setLoading(true);
+    const today = getLocalDateIso();
 
-    const [groupRes, topicsRes, membersRes, invRes] = await Promise.all([
+    // First sync today's daily topic (cleans up unanswered past daily topics & assigns today's)
+    await supabase.rpc('sync_group_daily_topic', {
+      p_group_id: groupId,
+      p_today: today,
+    });
+
+    const [groupRes, topicsRes, membersRes, invRes, streaksRes] = await Promise.all([
       supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
       supabase
         .from('topics')
@@ -74,6 +100,10 @@ export function GroupPage() {
         .eq('group_id', groupId)
         .eq('status', 'pending')
         .order('created_at', { ascending: false }),
+      supabase.rpc('get_group_daily_streaks', {
+        p_group_id: groupId,
+        p_today: today,
+      }),
     ]);
 
     if (groupRes.error || !groupRes.data) {
@@ -102,6 +132,10 @@ export function GroupPage() {
 
     if (!invRes.error && invRes.data) {
       setInvitations(invRes.data as GroupInvitation[]);
+    }
+
+    if (!streaksRes.error && streaksRes.data) {
+      setStreaks(streaksRes.data as GroupDailyStreaks);
     }
 
     setLoading(false);
@@ -249,6 +283,8 @@ export function GroupPage() {
   }
 
   const theme = GROUP_THEMES[group.cover_theme] || GROUP_THEMES.sage;
+  const todaysDailyTopic = topics.find((t) => t.daily_date === todayIso) || null;
+  const regularTopics = topics.filter((t) => t.id !== todaysDailyTopic?.id);
 
   return (
     <Layout>
@@ -267,7 +303,7 @@ export function GroupPage() {
         >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-xs">
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-xs">
                 <Users className="h-3.5 w-3.5" />
                 <span>
                   {members.length} {members.length === 1 ? 'member' : 'members'}
@@ -276,6 +312,15 @@ export function GroupPage() {
                 <span>
                   {topics.length} {topics.length === 1 ? 'topic' : 'topics'}
                 </span>
+                {streaks && (
+                  <>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Flame className="h-3.5 w-3.5 text-[#ffd28a]" />
+                      {streaks.group_current_streak}d group streak
+                    </span>
+                  </>
+                )}
               </div>
               <h1 className="font-scripture text-3xl sm:text-4xl font-semibold leading-tight">
                 {group.name}
@@ -353,6 +398,15 @@ export function GroupPage() {
         {/* Tab Content */}
         {tab === 'topics' ? (
           <div className="space-y-6">
+            {todaysDailyTopic && !editorOpen && (
+              <DailyStudyCard
+                groupId={group.id}
+                dailyTopic={todaysDailyTopic}
+                streaks={streaks}
+                currentUserId={user?.id}
+              />
+            )}
+
             {editorOpen && (
               <TopicEditor
                 onSave={handleCreateTopic}
@@ -361,7 +415,7 @@ export function GroupPage() {
               />
             )}
 
-            {topics.length === 0 && !editorOpen ? (
+            {regularTopics.length === 0 && !editorOpen && !todaysDailyTopic ? (
               <div className="rounded-3xl border border-dashed border-[#cfc7b6] bg-[#fbfaf7] px-6 py-14 text-center">
                 <div className="mx-auto flex justify-center mb-3">
                   <ReadingFrog size={120} />
@@ -382,9 +436,14 @@ export function GroupPage() {
                   Open First Topic
                 </button>
               </div>
-            ) : (
+            ) : regularTopics.length > 0 ? (
               <div className="space-y-3.5">
-                {topics.map((topic) => (
+                {todaysDailyTopic && (
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#64756c] pt-1">
+                    Group Discussions &amp; Saved Daily Studies
+                  </h2>
+                )}
+                {regularTopics.map((topic) => (
                   <Link
                     key={topic.id}
                     to={`/groups/${group.id}/topics/${topic.id}`}
@@ -393,6 +452,12 @@ export function GroupPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0 flex-1 space-y-2.5">
                         <div className="flex flex-wrap items-center gap-2">
+                          {topic.daily_date && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#fef4dc] px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5414]">
+                              <Sun className="h-3 w-3" />
+                              Daily Study · {formatCalendarDate(topic.daily_date)}
+                            </span>
+                          )}
                           {topic.is_pinned && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[#e3efe7] px-2.5 py-0.5 text-[11px] font-semibold text-[#234a38]">
                               <Pin className="h-3 w-3" />
@@ -461,7 +526,7 @@ export function GroupPage() {
                   </Link>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
         ) : (
           /* Members & Invites Tab */
@@ -610,34 +675,48 @@ export function GroupPage() {
                 </h2>
 
                 <div className="divide-y divide-[#ece7dc]">
-                  {members.map((m) => (
-                    <div key={m.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                          style={{ backgroundColor: m.profile?.avatar_color || '#3d7a5e' }}
-                        >
-                          {getInitials(m.profile?.display_name || 'Member')}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#1b362b] truncate">
-                            {m.profile?.display_name || 'Member'}
-                            {m.user_id === user?.id && (
-                              <span className="ml-1.5 text-xs font-normal text-[#6b7b72]">
-                                (you)
-                              </span>
+                  {members.map((m) => {
+                    const mStreak = streaks?.members.find((s) => s.user_id === m.user_id);
+                    return (
+                      <div key={m.id} className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                            style={{ backgroundColor: m.profile?.avatar_color || '#3d7a5e' }}
+                          >
+                            {getInitials(m.profile?.display_name || 'Member')}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#1b362b] truncate">
+                              {m.profile?.display_name || 'Member'}
+                              {m.user_id === user?.id && (
+                                <span className="ml-1.5 text-xs font-normal text-[#6b7b72]">
+                                  (you)
+                                </span>
+                              )}
+                            </p>
+                            {mStreak && (
+                              <p className="text-[11px] text-[#64756c] inline-flex items-center gap-1">
+                                <Flame
+                                  className={`h-3 w-3 ${
+                                    mStreak.current_streak > 0
+                                      ? 'text-[#d96b27] fill-[#f29d4b]'
+                                      : 'text-[#b5beb8]'
+                                  }`}
+                                />
+                                <span>
+                                  {mStreak.current_streak}d streak · best {mStreak.longest_streak}d
+                                </span>
+                              </p>
                             )}
-                          </p>
-                          {m.profile?.bio && (
-                            <p className="text-xs text-[#6b7b72] truncate">{m.profile.bio}</p>
-                          )}
+                          </div>
                         </div>
+                        <span className="rounded-full bg-[#ece7dc] px-2.5 py-0.5 text-[11px] font-medium capitalize text-[#4b5c53] shrink-0">
+                          {m.role}
+                        </span>
                       </div>
-                      <span className="rounded-full bg-[#ece7dc] px-2.5 py-0.5 text-[11px] font-medium capitalize text-[#4b5c53]">
-                        {m.role}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {myMembership && myMembership.role !== 'owner' && (

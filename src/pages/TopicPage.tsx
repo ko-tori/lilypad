@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   Plus,
   X,
+  Sun,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -26,7 +27,7 @@ import {
 import { LinksList, MediaGallery } from '../components/MediaGallery';
 import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor';
 import { MarkdownContent } from '../lib/markdown';
-import { formatRelativeTime, getInitials } from '../lib/themes';
+import { formatCalendarDate, formatRelativeTime, getInitials, getLocalDateIso } from '../lib/themes';
 import type {
   PassageAttachment,
   Profile,
@@ -684,12 +685,20 @@ export function TopicPage() {
           <article className="rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 sm:p-9 shadow-2xs space-y-6">
             {/* Topic header */}
             <header className="space-y-3 border-b border-[#ece7dc] pb-6">
-              {topic.is_pinned && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#e3efe7] px-2.5 py-0.5 text-[11px] font-semibold text-[#234a38]">
-                  <Pin className="h-3 w-3" />
-                  Pinned Topic
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {topic.daily_date && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fef4dc] px-3 py-0.5 text-[11px] font-semibold text-[#7a5414]">
+                    <Sun className="h-3.5 w-3.5" />
+                    Daily Study · {formatCalendarDate(topic.daily_date)}
+                  </span>
+                )}
+                {topic.is_pinned && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#e3efe7] px-2.5 py-0.5 text-[11px] font-semibold text-[#234a38]">
+                    <Pin className="h-3 w-3" />
+                    Pinned Topic
+                  </span>
+                )}
+              </div>
               <h1 className="font-scripture text-3xl sm:text-4xl font-semibold text-[#1b362b] leading-tight">
                 {topic.title}
               </h1>
@@ -787,7 +796,11 @@ export function TopicPage() {
           {rootReplies.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-6 text-center text-sm text-[#64756c]">
               <PondFrogBuddy size={48} />
-              <p>No reflections yet. Be the first to share what stood out to you!</p>
+              <p>
+                {topic.daily_date === getLocalDateIso()
+                  ? 'Be the first to reflect today — posting saves this daily study and builds your group & individual streak!'
+                  : 'No reflections yet. Be the first to share what stood out to you!'}
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
