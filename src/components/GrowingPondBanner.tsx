@@ -246,13 +246,15 @@ export function GrowingPondBanner({
             />
             <path d="M95 44L82 50" stroke="#214335" strokeWidth="1.4" strokeLinecap="round" />
 
-            {/* Stage 1+: Main Frog Buddy — jumps when clicked! */}
+            {/* Stage 1+: Main Frog Buddy — jumps when clicked or focused + Enter/Space! */}
             {effectiveDays >= 1 && (
               <g
                 onClick={jumpMainFrog}
                 className={`pond-frog-clickable ${mainJumping ? 'pond-frog-jumping' : ''}`}
                 role="button"
                 tabIndex={0}
+                focusable="true"
+                aria-label="Pond frog — press Enter or Space to jump"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -337,9 +339,11 @@ export function GrowingPondBanner({
                 <g
                   transform="translate(121 31)"
                   onClick={jumpFriendFrog}
-                  className="cursor-pointer"
+                  className="pond-frog-focus cursor-pointer"
                   role="button"
                   tabIndex={0}
+                  focusable="true"
+                  aria-label="Second pond frog — press Enter or Space to jump"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();

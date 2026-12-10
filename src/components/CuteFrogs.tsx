@@ -8,7 +8,7 @@ export function PeekingFrog({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`relative inline-flex flex-col items-center select-none ${className}`}
+      className={`relative inline-flex flex-col items-center select-none rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#438466] ${className}`}
       onClick={() => {
         setRibbit(true);
         setTimeout(() => setRibbit(false), 1400);
@@ -201,7 +201,7 @@ export function PondFrogBuddy({
     <button
       type="button"
       onClick={triggerHop}
-      className={`group relative inline-flex items-center justify-center cursor-pointer focus:outline-none ${className}`}
+      className={`group relative inline-flex items-center justify-center rounded-xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#438466] ${className}`}
       title="Say hi to the pond frog!"
       aria-label="Interactive pond frog"
     >
