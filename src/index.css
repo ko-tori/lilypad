@@ -193,16 +193,7 @@
   transform-box: fill-box;
   transform-origin: center bottom;
   cursor: pointer;
-}
-.pond-frog-clickable:focus-visible,
-.pond-frog-focus:focus-visible {
-  outline: 2px solid #438466;
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-html.dark .pond-frog-clickable:focus-visible,
-html.dark .pond-frog-focus:focus-visible {
-  outline-color: #7ac29a;
+  outline: none;
 }
 .pond-frog-jumping {
   animation: pond-frog-jump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);

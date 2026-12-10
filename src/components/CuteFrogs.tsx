@@ -8,21 +8,12 @@ export function PeekingFrog({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`relative inline-flex flex-col items-center select-none rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#438466] ${className}`}
+      className={`relative inline-flex flex-col items-center select-none ${className}`}
       onClick={() => {
         setRibbit(true);
         setTimeout(() => setRibbit(false), 1400);
       }}
-      role="button"
-      tabIndex={0}
-      aria-label="Cute peeking frog"
       title="Boop the frog!"
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          setRibbit(true);
-          setTimeout(() => setRibbit(false), 1400);
-        }
-      }}
     >
       {ribbit && (
         <span className="absolute -top-7 rounded-full border border-[#cde0d4] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#275340] shadow-xs animate-bounce">
@@ -200,8 +191,9 @@ export function PondFrogBuddy({
   return (
     <button
       type="button"
+      tabIndex={-1}
       onClick={triggerHop}
-      className={`group relative inline-flex items-center justify-center rounded-xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#438466] ${className}`}
+      className={`group relative inline-flex items-center justify-center cursor-pointer focus:outline-none ${className}`}
       title="Say hi to the pond frog!"
       aria-label="Interactive pond frog"
     >

@@ -246,21 +246,11 @@ export function GrowingPondBanner({
             />
             <path d="M95 44L82 50" stroke="#214335" strokeWidth="1.4" strokeLinecap="round" />
 
-            {/* Stage 1+: Main Frog Buddy — jumps when clicked or focused + Enter/Space! */}
+            {/* Stage 1+: Main Frog Buddy — jumps when clicked! */}
             {effectiveDays >= 1 && (
               <g
                 onClick={jumpMainFrog}
                 className={`pond-frog-clickable ${mainJumping ? 'pond-frog-jumping' : ''}`}
-                role="button"
-                tabIndex={0}
-                focusable="true"
-                aria-label="Pond frog — press Enter or Space to jump"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    jumpMainFrog();
-                  }
-                }}
               >
                 <title>Click to make the frog jump!</title>
                 <ellipse cx="70" cy="39" rx="12" ry="9.5" fill="#70B382" stroke="#214335" strokeWidth="1.6" />
@@ -339,17 +329,7 @@ export function GrowingPondBanner({
                 <g
                   transform="translate(121 31)"
                   onClick={jumpFriendFrog}
-                  className="pond-frog-focus cursor-pointer"
-                  role="button"
-                  tabIndex={0}
-                  focusable="true"
-                  aria-label="Second pond frog — press Enter or Space to jump"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      jumpFriendFrog();
-                    }
-                  }}
+                  className="cursor-pointer"
                 >
                   <title>Click to make the frog friend jump!</title>
                   <g className={`pond-frog-clickable ${friendJumping ? 'pond-frog-jumping' : ''}`}>
