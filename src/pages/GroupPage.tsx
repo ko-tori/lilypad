@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -89,7 +89,11 @@ export function GroupPage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorType, setEditorType] = useState<TopicType>('sharing');
   const [newMenuOpen, setNewMenuOpen] = useState(false);
-  const [mobileFabMenuOpen, setMobileFabMenuOpen] = useState(false);
+  const [fabMenuState, setFabMenuState] = useState<'closed' | 'open' | 'closing' | 'selecting'>(
+    'closed'
+  );
+  const [selectedFabType, setSelectedFabType] = useState<TopicType | null>(null);
+  const fabTimerRef = useRef<number | null>(null);
   const [savingTopic, setSavingTopic] = useState(false);
 
   // Admin Edit Group inline form in Group Settings
@@ -422,10 +426,55 @@ export function GroupPage() {
   const openNewComposer = (type: TopicType) => {
     setEditorType(type);
     setNewMenuOpen(false);
-    setMobileFabMenuOpen(false);
+    setFabMenuState('closed');
+    setSelectedFabType(null);
     setTab('topics');
     setEditorOpen(true);
   };
+
+  const toggleMobileFabMenu = () => {
+    if (fabTimerRef.current) {
+      window.clearTimeout(fabTimerRef.current);
+      fabTimerRef.current = null;
+    }
+    if (fabMenuState === 'open') {
+      setFabMenuState('closing');
+      fabTimerRef.current = window.setTimeout(() => {
+        setFabMenuState('closed');
+        fabTimerRef.current = null;
+      }, 175);
+    } else if (fabMenuState === 'closed' || fabMenuState === 'closing') {
+      setSelectedFabType(null);
+      setFabMenuState('open');
+    }
+  };
+
+  const dismissMobileFabMenu = () => {
+    if (fabMenuState !== 'open') return;
+    if (fabTimerRef.current) window.clearTimeout(fabTimerRef.current);
+    setFabMenuState('closing');
+    fabTimerRef.current = window.setTimeout(() => {
+      setFabMenuState('closed');
+      fabTimerRef.current = null;
+    }, 175);
+  };
+
+  const selectMobileFabOption = (type: TopicType) => {
+    if (fabMenuState !== 'open') return;
+    if (fabTimerRef.current) window.clearTimeout(fabTimerRef.current);
+    setSelectedFabType(type);
+    setFabMenuState('selecting');
+    fabTimerRef.current = window.setTimeout(() => {
+      fabTimerRef.current = null;
+      openNewComposer(type);
+    }, 230);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (fabTimerRef.current) window.clearTimeout(fabTimerRef.current);
+    };
+  }, []);
 
   const handleRestoreStreak = async (dateIso: string) => {
     if (!group) return;
@@ -1747,11 +1796,13 @@ export function GroupPage() {
       {/* Mobile Bottom-Center Floating + New Pill & Animated Pill Menu */}
       {!editorOpen && (
         <div className="md:hidden">
-          {mobileFabMenuOpen && (
+          {fabMenuState !== 'closed' && (
             <>
               <div
-                className="fixed inset-0 z-40 bg-[#14221b]/25 backdrop-blur-[1px]"
-                onClick={() => setMobileFabMenuOpen(false)}
+                className={`fixed inset-0 z-40 bg-[#14221b]/28 backdrop-blur-[1px] ${
+                  fabMenuState === 'open' ? 'fab-backdrop-in' : 'fab-backdrop-out'
+                }`}
+                onClick={dismissMobileFabMenu}
               />
               <div
                 role="menu"
@@ -1765,7 +1816,8 @@ export function GroupPage() {
                       icon: BookOpen,
                       iconBg: 'bg-[#e3efe7]',
                       iconColor: 'text-[#275340]',
-                      delay: '105ms',
+                      inDelay: '105ms',
+                      outDelay: '0ms',
                     },
                     {
                       type: 'prayer' as TopicType,
@@ -1773,7 +1825,8 @@ export function GroupPage() {
                       icon: HeartHandshake,
                       iconBg: 'bg-[#fbeee9]',
                       iconColor: 'text-[#9b4f3d]',
-                      delay: '70ms',
+                      inDelay: '70ms',
+                      outDelay: '18ms',
                     },
                     {
                       type: 'question' as TopicType,
@@ -1781,7 +1834,8 @@ export function GroupPage() {
                       icon: HelpCircle,
                       iconBg: 'bg-[#f4ecf7]',
                       iconColor: 'text-[#6d4563]',
-                      delay: '35ms',
+                      inDelay: '35ms',
+                      outDelay: '36ms',
                     },
                     {
                       type: 'sharing' as TopicType,
@@ -1789,19 +1843,34 @@ export function GroupPage() {
                       icon: MessageSquareHeart,
                       iconBg: 'bg-[#e8f3f4]',
                       iconColor: 'text-[#2f636e]',
-                      delay: '0ms',
+                      inDelay: '0ms',
+                      outDelay: '54ms',
                     },
                   ] as const
                 ).map((item) => {
                   const Icon = item.icon;
+                  const isSelected =
+                    fabMenuState === 'selecting' && selectedFabType === item.type;
+                  const animClass = isSelected
+                    ? 'fab-pill-select ring-2 ring-[#275340] border-[#275340]'
+                    : fabMenuState === 'open'
+                      ? 'fab-pill-in'
+                      : 'fab-pill-out';
+                  const animDelay = isSelected
+                    ? '0ms'
+                    : fabMenuState === 'open'
+                      ? item.inDelay
+                      : fabMenuState === 'selecting'
+                        ? '0ms'
+                        : item.outDelay;
                   return (
                     <button
                       key={item.type}
                       type="button"
                       role="menuitem"
-                      onClick={() => openNewComposer(item.type)}
-                      style={{ animationDelay: item.delay }}
-                      className="fab-pill-in pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-[#dfd8c8] bg-[#fbfaf7] pl-2.5 pr-4 py-2 text-sm font-semibold text-[#1b362b] shadow-lg shadow-[#14221b]/18 active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
+                      onClick={() => selectMobileFabOption(item.type)}
+                      style={{ animationDelay: animDelay }}
+                      className={`${animClass} pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-[#dfd8c8] bg-[#fbfaf7] pl-2.5 pr-4 py-2 text-sm font-semibold text-[#1b362b] shadow-lg shadow-[#14221b]/18 active:scale-95 transition-colors cursor-pointer whitespace-nowrap`}
                     >
                       <span
                         className={`flex h-7 w-7 items-center justify-center rounded-full ${item.iconBg} ${item.iconColor}`}
@@ -1818,13 +1887,13 @@ export function GroupPage() {
 
           <button
             type="button"
-            onClick={() => setMobileFabMenuOpen((v) => !v)}
-            aria-expanded={mobileFabMenuOpen}
+            onClick={toggleMobileFabMenu}
+            aria-expanded={fabMenuState === 'open'}
             aria-haspopup="menu"
-            aria-label={mobileFabMenuOpen ? 'Close new post menu' : 'Create new post'}
+            aria-label={fabMenuState === 'open' ? 'Close new post menu' : 'Create new post'}
             className="lp-mobile-fab fixed left-1/2 -translate-x-1/2 bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-50 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#275340] px-5 text-sm font-semibold text-white shadow-lg shadow-[#1b362b]/30 ring-4 ring-[#f6f4ee] active:scale-95 transition-all cursor-pointer"
           >
-            {mobileFabMenuOpen ? (
+            {fabMenuState === 'open' ? (
               <>
                 <X className="h-4.5 w-4.5" />
                 <span>Close</span>

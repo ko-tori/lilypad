@@ -361,6 +361,16 @@
 }
 
 /* Mobile Floating + New Pill Menu Animation */
+@keyframes fab-backdrop-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes fab-backdrop-out {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @keyframes fab-pill-in {
   0% {
     opacity: 0;
@@ -372,9 +382,51 @@
   }
 }
 
+@keyframes fab-pill-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+}
+
+@keyframes fab-pill-select {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+  }
+}
+
+.fab-backdrop-in {
+  animation: fab-backdrop-in 0.22s ease-out forwards;
+}
+
+.fab-backdrop-out {
+  animation: fab-backdrop-out 0.11s ease-in forwards;
+}
+
 .fab-pill-in {
   opacity: 0;
   animation: fab-pill-in 0.22s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+
+.fab-pill-out {
+  animation: fab-pill-out 0.11s ease-in forwards;
+}
+
+.fab-pill-select {
+  animation: fab-pill-select 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* =========================================================
