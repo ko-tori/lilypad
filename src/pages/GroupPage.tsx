@@ -73,11 +73,14 @@ export function GroupPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  // Search, Book Index, Tag & Bookmark filter
+  // Search, Book Index, Post Type, Tag & Bookmark filter
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBookFilter, setSelectedBookFilter] = useState<string>('');
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState<'' | TopicType>('');
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>('');
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
+  const [openFilterMenu, setOpenFilterMenu] = useState<null | 'book' | 'type' | 'tag'>(null);
+  const [tagSearchInput, setTagSearchInput] = useState('');
 
   const todayIso = getLocalDateIso();
 
@@ -513,11 +516,45 @@ export function GroupPage() {
     return map;
   }, [groupTags]);
 
+  const typeCounts = useMemo(() => {
+    const counts: Record<TopicType, number> = {
+      discussion: 0,
+      sharing: 0,
+      question: 0,
+      prayer: 0,
+    };
+    for (const t of topics) {
+      const k: TopicType = t.topic_type || 'discussion';
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    return counts;
+  }, [topics]);
+
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tids of Object.values(topicTagsMap)) {
+      for (const tid of tids) {
+        counts.set(tid, (counts.get(tid) || 0) + 1);
+      }
+    }
+    return counts;
+  }, [topicTagsMap]);
+
+  const hasActiveFilter = Boolean(
+    searchQuery.trim() ||
+      selectedBookFilter ||
+      selectedTypeFilter ||
+      selectedTagFilter ||
+      onlyBookmarked
+  );
+
   const theme = GROUP_THEMES[group.cover_theme] || GROUP_THEMES.sage;
   const todaysDailyTopic = topics.find((t) => t.daily_date === todayIso) || null;
   const regularTopics = topics.filter((t) => t.id !== todaysDailyTopic?.id);
-  const filteredTopics = regularTopics.filter((t) => {
+  const filterPool = hasActiveFilter ? topics : regularTopics;
+  const filteredTopics = filterPool.filter((t) => {
     if (onlyBookmarked && !bookmarkedIds.has(t.id)) return false;
+    if (selectedTypeFilter && (t.topic_type || 'discussion') !== selectedTypeFilter) return false;
     const tTagIds = topicTagsMap[t.id] || [];
     if (selectedTagFilter && !tTagIds.includes(selectedTagFilter)) return false;
     if (selectedBookFilter) {
@@ -538,6 +575,11 @@ export function GroupPage() {
     }
     return true;
   });
+
+  const matchingTagsForSearch = groupTags.filter((tag) =>
+    tag.name.toLowerCase().includes(tagSearchInput.trim().toLowerCase())
+  );
+  const selectedTagObj = selectedTagFilter ? tagById.get(selectedTagFilter) : undefined;
 
   return (
     <Layout>
@@ -790,7 +832,7 @@ export function GroupPage() {
                   Open First Topic
                 </button>
               </div>
-            ) : regularTopics.length > 0 ? (
+            ) : topics.length > 0 ? (
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-[#64756c]">
@@ -799,7 +841,7 @@ export function GroupPage() {
 
                   {/* Search + Bookmarked filter */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative flex-1 sm:w-64">
+                    <div className="relative flex-1 min-w-[180px] sm:w-64">
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8c84]" />
                       <input
                         type="text"
@@ -813,6 +855,7 @@ export function GroupPage() {
                           type="button"
                           onClick={() => setSearchQuery('')}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7c8c84] hover:text-[#1b362b] cursor-pointer"
+                          aria-label="Clear search"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -834,87 +877,340 @@ export function GroupPage() {
                   </div>
                 </div>
 
-                {/* Group Tag Filter Pills */}
-                {groupTags.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64756c] mr-1">
-                      <Tag className="h-3 w-3" />
-                      Tags:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTagFilter('')}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                        !selectedTagFilter
-                          ? 'bg-[#275340] text-white'
-                          : 'bg-[#ece7dc] text-[#4b5c53] hover:bg-[#e1dacb]'
-                      }`}
-                    >
-                      All
-                    </button>
-                    {groupTags.map((tag) => {
-                      const active = selectedTagFilter === tag.id;
-                      return (
-                        <button
-                          key={tag.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedTagFilter((prev) => (prev === tag.id ? '' : tag.id))
-                          }
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            active
-                              ? 'text-white'
-                              : 'border-[#ddd6c7] bg-white text-[#3f5248] hover:bg-[#f2efe8]'
-                          }`}
-                          style={
-                            active
-                              ? { backgroundColor: tag.color, borderColor: tag.color }
-                              : undefined
-                          }
-                        >
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: active ? '#ffffff' : tag.color }}
-                          />
-                          {tag.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                {/* Dropdown Filter Chips: Book, Post Type, and Custom Tag Search */}
+                <div className="relative flex flex-wrap items-center gap-2">
+                  {openFilterMenu && (
+                    <div
+                      className="fixed inset-0 z-20"
+                      onClick={() => setOpenFilterMenu(null)}
+                    />
+                  )}
 
-                {/* Bible Book Index Pills */}
-                {bookIndex.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedBookFilter('')}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                        !selectedBookFilter
-                          ? 'bg-[#275340] text-white'
-                          : 'bg-[#ece7dc] text-[#4b5c53] hover:bg-[#e1dacb]'
-                      }`}
-                    >
-                      All Books
-                    </button>
-                    {bookIndex.map(([book, count]) => (
+                  {/* Book Dropdown Chip */}
+                  {bookIndex.length > 0 && (
+                    <div className="relative">
                       <button
-                        key={book}
                         type="button"
                         onClick={() =>
-                          setSelectedBookFilter((prev) => (prev === book ? '' : book))
+                          setOpenFilterMenu((prev) => (prev === 'book' ? null : 'book'))
                         }
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                          selectedBookFilter === book
-                            ? 'bg-[#275340] text-white'
-                            : 'bg-[#ece7dc] text-[#4b5c53] hover:bg-[#e1dacb]'
+                        aria-expanded={openFilterMenu === 'book'}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          selectedBookFilter
+                            ? 'border-[#275340] bg-[#275340] text-white'
+                            : 'border-[#dad3c4] bg-white text-[#3f5248] hover:bg-[#f2efe8]'
                         }`}
                       >
-                        {book} <span className="opacity-70">({count})</span>
+                        <BookOpen className="h-3.5 w-3.5" />
+                        <span>{selectedBookFilter || 'Book'}</span>
+                        {selectedBookFilter ? (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedBookFilter('');
+                              setOpenFilterMenu(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.stopPropagation();
+                                setSelectedBookFilter('');
+                                setOpenFilterMenu(null);
+                              }
+                            }}
+                            className="ml-0.5 rounded-full p-0.5 hover:bg-white/20"
+                            aria-label="Clear book filter"
+                          >
+                            <X className="h-3 w-3" />
+                          </span>
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                        )}
                       </button>
-                    ))}
+
+                      {openFilterMenu === 'book' && (
+                        <div className="absolute left-0 mt-1.5 z-30 w-52 max-w-[calc(100vw-2rem)] max-h-64 overflow-y-auto rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-1.5 shadow-lg">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedBookFilter('');
+                              setOpenFilterMenu(null);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              !selectedBookFilter
+                                ? 'bg-[#e3efe7] text-[#1b362b]'
+                                : 'text-[#42534a] hover:bg-[#ece7dc]'
+                            }`}
+                          >
+                            <span>All Books</span>
+                            {!selectedBookFilter && <Check className="h-3.5 w-3.5 text-[#275340]" />}
+                          </button>
+                          {bookIndex.map(([book, count]) => (
+                            <button
+                              key={book}
+                              type="button"
+                              onClick={() => {
+                                setSelectedBookFilter(book);
+                                setOpenFilterMenu(null);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
+                                selectedBookFilter === book
+                                  ? 'bg-[#e3efe7] text-[#1b362b] font-semibold'
+                                  : 'text-[#3f5248] hover:bg-[#ece7dc]'
+                              }`}
+                            >
+                              <span className="truncate">{book}</span>
+                              <span className="ml-2 text-[11px] text-[#73837b]">{count}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Post Type Dropdown Chip */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenFilterMenu((prev) => (prev === 'type' ? null : 'type'))
+                      }
+                      aria-expanded={openFilterMenu === 'type'}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        selectedTypeFilter
+                          ? 'border-[#275340] bg-[#275340] text-white'
+                          : 'border-[#dad3c4] bg-white text-[#3f5248] hover:bg-[#f2efe8]'
+                      }`}
+                    >
+                      <span>
+                        {selectedTypeFilter
+                          ? TOPIC_TYPE_META[selectedTypeFilter].shortLabel
+                          : 'Post Type'}
+                      </span>
+                      {selectedTypeFilter ? (
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTypeFilter('');
+                            setOpenFilterMenu(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.stopPropagation();
+                              setSelectedTypeFilter('');
+                              setOpenFilterMenu(null);
+                            }
+                          }}
+                          className="ml-0.5 rounded-full p-0.5 hover:bg-white/20"
+                          aria-label="Clear post type filter"
+                        >
+                          <X className="h-3 w-3" />
+                        </span>
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                      )}
+                    </button>
+
+                    {openFilterMenu === 'type' && (
+                      <div className="absolute left-0 mt-1.5 z-30 w-48 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-1.5 shadow-lg">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTypeFilter('');
+                            setOpenFilterMenu(null);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                            !selectedTypeFilter
+                              ? 'bg-[#e3efe7] text-[#1b362b]'
+                              : 'text-[#42534a] hover:bg-[#ece7dc]'
+                          }`}
+                        >
+                          <span>All Post Types</span>
+                          {!selectedTypeFilter && <Check className="h-3.5 w-3.5 text-[#275340]" />}
+                        </button>
+                        {(['discussion', 'sharing', 'question', 'prayer'] as TopicType[]).map(
+                          (typeKey) => (
+                            <button
+                              key={typeKey}
+                              type="button"
+                              onClick={() => {
+                                setSelectedTypeFilter(typeKey);
+                                setOpenFilterMenu(null);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
+                                selectedTypeFilter === typeKey
+                                  ? 'bg-[#e3efe7] text-[#1b362b] font-semibold'
+                                  : 'text-[#3f5248] hover:bg-[#ece7dc]'
+                              }`}
+                            >
+                              <span>{TOPIC_TYPE_META[typeKey].label}</span>
+                              <span className="ml-2 text-[11px] text-[#73837b]">
+                                {typeCounts[typeKey]}
+                              </span>
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
-                )}
+
+                  {/* Custom Search Tag Dropdown Chip */}
+                  {groupTags.length > 0 && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTagSearchInput('');
+                          setOpenFilterMenu((prev) => (prev === 'tag' ? null : 'tag'));
+                        }}
+                        aria-expanded={openFilterMenu === 'tag'}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          selectedTagObj
+                            ? 'text-white'
+                            : 'border-[#dad3c4] bg-white text-[#3f5248] hover:bg-[#f2efe8]'
+                        }`}
+                        style={
+                          selectedTagObj
+                            ? {
+                                backgroundColor: selectedTagObj.color,
+                                borderColor: selectedTagObj.color,
+                              }
+                            : undefined
+                        }
+                      >
+                        <Tag className="h-3.5 w-3.5" />
+                        <span>{selectedTagObj ? selectedTagObj.name : 'Tags'}</span>
+                        {selectedTagObj ? (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedTagFilter('');
+                              setOpenFilterMenu(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.stopPropagation();
+                                setSelectedTagFilter('');
+                                setOpenFilterMenu(null);
+                              }
+                            }}
+                            className="ml-0.5 rounded-full p-0.5 hover:bg-white/20"
+                            aria-label="Clear tag filter"
+                          >
+                            <X className="h-3 w-3" />
+                          </span>
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                        )}
+                      </button>
+
+                      {openFilterMenu === 'tag' && (
+                        <div className="absolute left-0 mt-1.5 z-30 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-2 shadow-lg space-y-1.5">
+                          <div className="relative">
+                            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8c84]" />
+                            <input
+                              type="text"
+                              autoFocus
+                              value={tagSearchInput}
+                              onChange={(e) => setTagSearchInput(e.target.value)}
+                              placeholder="Search tags..."
+                              className="w-full rounded-xl border border-[#dad3c4] bg-white pl-8 pr-7 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                            />
+                            {tagSearchInput && (
+                              <button
+                                type="button"
+                                onClick={() => setTagSearchInput('')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7c8c84] hover:text-[#1b362b] cursor-pointer"
+                                aria-label="Clear tag search"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="max-h-52 overflow-y-auto space-y-0.5">
+                            {!tagSearchInput.trim() && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTagFilter('');
+                                  setOpenFilterMenu(null);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                                  !selectedTagFilter
+                                    ? 'bg-[#e3efe7] text-[#1b362b]'
+                                    : 'text-[#42534a] hover:bg-[#ece7dc]'
+                                }`}
+                              >
+                                <span>All Tags</span>
+                                {!selectedTagFilter && (
+                                  <Check className="h-3.5 w-3.5 text-[#275340]" />
+                                )}
+                              </button>
+                            )}
+                            {matchingTagsForSearch.length === 0 ? (
+                              <p className="px-2.5 py-3 text-center text-xs text-[#73837b]">
+                                No matching tags
+                              </p>
+                            ) : (
+                              matchingTagsForSearch.map((tag) => {
+                                const active = selectedTagFilter === tag.id;
+                                return (
+                                  <button
+                                    key={tag.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedTagFilter(tag.id);
+                                      setOpenFilterMenu(null);
+                                    }}
+                                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer ${
+                                      active
+                                        ? 'bg-[#e3efe7] text-[#1b362b] font-semibold'
+                                        : 'text-[#3f5248] hover:bg-[#ece7dc]'
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-2 min-w-0">
+                                      <span
+                                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                                        style={{ backgroundColor: tag.color }}
+                                      />
+                                      <span className="truncate">{tag.name}</span>
+                                    </span>
+                                    <span className="ml-2 text-[11px] text-[#73837b] shrink-0">
+                                      {tagCounts.get(tag.id) || 0}
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {hasActiveFilter && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedBookFilter('');
+                        setSelectedTypeFilter('');
+                        setSelectedTagFilter('');
+                        setOnlyBookmarked(false);
+                        setOpenFilterMenu(null);
+                      }}
+                      className="text-xs font-semibold text-[#316950] hover:underline px-1.5 py-1 cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
 
                 {filteredTopics.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-8 text-center text-sm text-[#64756c]">

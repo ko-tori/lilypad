@@ -597,7 +597,7 @@ export function TopicPage() {
     return (
       <div key={reply.id} className="space-y-2.5">
         <div
-          className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
+          className={`rounded-2xl border p-3.5 sm:p-5 space-y-3 min-w-0 break-words ${
             depth === 0
               ? 'border-[#e3ddd0] bg-[#fbfaf7]'
               : 'border-[#e5e0d4] bg-white'
@@ -686,7 +686,7 @@ export function TopicPage() {
 
         {/* Inline composer for replying directly to this reflection */}
         {isReplyingHere && (
-          <div className="ml-4 sm:ml-7 pl-3 sm:pl-4 border-l-2 border-[#b9d6c4]">
+          <div className="ml-2.5 sm:ml-7 pl-2.5 sm:pl-4 border-l-2 border-[#b9d6c4]">
             <ReplyComposer
               compact
               autoFocus
@@ -704,7 +704,7 @@ export function TopicPage() {
           <div
             className={
               depth < 2
-                ? 'ml-4 sm:ml-7 pl-3 sm:pl-4 border-l-2 border-[#d5e3da] space-y-2.5'
+                ? 'ml-2.5 sm:ml-7 pl-2.5 sm:pl-4 border-l-2 border-[#d5e3da] space-y-2.5'
                 : 'space-y-2.5'
             }
           >
@@ -747,29 +747,29 @@ export function TopicPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-4xl space-y-8">
-        <div className="flex items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-4xl min-w-0 space-y-6 sm:space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <Link
             to={`/groups/${group.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5c6e64] hover:text-[#1b362b]"
+            className="inline-flex items-center gap-1.5 min-w-0 max-w-full text-xs font-semibold uppercase tracking-wider text-[#5c6e64] hover:text-[#1b362b]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {group.name}
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{group.name}</span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 shrink-0">
             {!editing && (
               <button
                 type="button"
                 onClick={handleToggleBookmark}
-                className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   isBookmarked
                     ? 'bg-[#e3efe7] text-[#234a38]'
                     : 'text-[#5c6e64] hover:bg-[#ece7dc]'
                 }`}
               >
-                <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-[#234a38]' : ''}`} />
-                {isBookmarked ? 'Saved' : 'Save'}
+                <Bookmark className={`h-3.5 w-3.5 shrink-0 ${isBookmarked ? 'fill-[#234a38]' : ''}`} />
+                <span>{isBookmarked ? 'Saved' : 'Save'}</span>
               </button>
             )}
             {canManageTopic && !editing && (
@@ -778,31 +778,31 @@ export function TopicPage() {
                   <button
                     type="button"
                     onClick={handleTogglePin}
-                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       topic.is_pinned
                         ? 'bg-[#e3efe7] text-[#234a38]'
                         : 'text-[#5c6e64] hover:bg-[#ece7dc]'
                     }`}
                   >
-                    <Pin className="h-3.5 w-3.5" />
-                    {topic.is_pinned ? 'Pinned' : 'Pin'}
+                    <Pin className="h-3.5 w-3.5 shrink-0" />
+                    <span>{topic.is_pinned ? 'Pinned' : 'Pin'}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  Edit
+                  <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                  <span>Edit</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDeleteTopic}
-                  className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>Delete</span>
                 </button>
               </>
             )}
@@ -825,7 +825,7 @@ export function TopicPage() {
             saving={savingEdit}
           />
         ) : (
-          <article className="rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 sm:p-9 shadow-2xs space-y-6">
+          <article className="rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-4 sm:p-9 shadow-2xs space-y-6 min-w-0 overflow-hidden break-words">
             {/* Topic header */}
             <header className="space-y-3 border-b border-[#ece7dc] pb-6">
               <div className="flex flex-wrap items-center gap-2">

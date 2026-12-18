@@ -103,6 +103,54 @@ export function Layout({
   const [notifyReplies, setNotifyReplies] = useState(true);
   const [notifyDailyStudy, setNotifyDailyStudy] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profileStats, setProfileStats] = useState<{
+    posts: number;
+    replies: number;
+    groups: number;
+    bookmarks: number;
+    reactions: number;
+  } | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+
+  const loadProfileStats = async (userId: string) => {
+    setLoadingStats(true);
+    const [postsRes, repliesRes, groupsRes, bookmarksRes, topicRxRes, replyRxRes] =
+      await Promise.all([
+        supabase
+          .from('topics')
+          .select('id', { count: 'exact', head: true })
+          .eq('author_id', userId)
+          .is('daily_date', null),
+        supabase
+          .from('topic_replies')
+          .select('id', { count: 'exact', head: true })
+          .eq('author_id', userId),
+        supabase
+          .from('group_members')
+          .select('group_id', { count: 'exact', head: true })
+          .eq('user_id', userId),
+        supabase
+          .from('topic_bookmarks')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId),
+        supabase
+          .from('topic_reactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId),
+        supabase
+          .from('reply_reactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId),
+      ]);
+    setProfileStats({
+      posts: postsRes.count ?? 0,
+      replies: repliesRes.count ?? 0,
+      groups: groupsRes.count ?? 0,
+      bookmarks: bookmarksRes.count ?? 0,
+      reactions: (topicRxRes.count ?? 0) + (replyRxRes.count ?? 0),
+    });
+    setLoadingStats(false);
+  };
 
   const openProfileModal = () => {
     if (!profile) return;
@@ -115,6 +163,7 @@ export function Layout({
     setNotifyDailyStudy(profile.notify_daily_study ?? true);
     setNotifOpen(false);
     setProfileOpen(true);
+    void loadProfileStats(profile.id);
   };
 
   const handleToggleBrowserAlerts = async () => {
@@ -161,7 +210,7 @@ export function Layout({
   const isHome = location.pathname === '/';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f4ee] text-[#1d2b24]">
+    <div className="min-h-screen flex flex-col bg-[#f6f4ee] text-[#1d2b24] overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-[#275340] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -269,7 +318,7 @@ export function Layout({
 
       <main
         id="main-content"
-        className="flex-1 mx-auto w-full max-w-6xl px-3.5 py-5 sm:px-6 sm:py-7 pb-24 md:pb-8"
+        className="flex-1 mx-auto w-full max-w-6xl min-w-0 px-3.5 py-5 sm:px-6 sm:py-7 pb-24 md:pb-8"
       >
         {children}
       </main>
@@ -475,6 +524,45 @@ export function Layout({
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* Profile Activity Stats */}
+            <div className="mb-4 rounded-2xl border border-[#e3ddd0] bg-white p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5d6e65]">
+                  Your Study Activity
+                </span>
+                {profile?.created_at && (
+                  <span className="text-[11px] text-[#7a877f]">
+                    Joined{' '}
+                    {new Date(profile.created_at).toLocaleDateString(undefined, {
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-5 gap-1.5 text-center">
+                {[
+                  { label: 'Posts', value: profileStats?.posts },
+                  { label: 'Replies', value: profileStats?.replies },
+                  { label: 'Groups', value: profileStats?.groups },
+                  { label: 'Saved', value: profileStats?.bookmarks },
+                  { label: 'Reactions', value: profileStats?.reactions },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-xl bg-[#f6f4ee] px-1.5 py-2 border border-[#ece7dc]"
+                  >
+                    <p className="text-base font-bold text-[#1b362b] leading-tight">
+                      {loadingStats || stat.value === undefined ? '–' : stat.value}
+                    </p>
+                    <p className="text-[10px] font-medium text-[#64756c] mt-0.5 truncate">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
