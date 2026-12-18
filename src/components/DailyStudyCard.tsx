@@ -160,9 +160,9 @@ export function DailyStudyCard({
   };
 
   return (
-    <section className="lp-daily-card overflow-hidden rounded-3xl border border-[#cde0d3] bg-gradient-to-br from-[#f4faf6] via-[#fbfaf7] to-[#f8f3e7] shadow-2xs">
+    <section className="lp-daily-card overflow-hidden rounded-2xl sm:rounded-3xl border border-[#cde0d3] bg-gradient-to-br from-[#f4faf6] via-[#fbfaf7] to-[#f8f3e7] shadow-2xs">
       {/* Top ribbon with date, controls & streak counters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dfebe3] bg-[#edf6f0]/80 px-5 py-3.5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-[#dfebe3] bg-[#edf6f0]/80 px-3.5 py-2.5 sm:px-6 sm:py-3.5">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#275340] text-[#f9e7be]">
             <Sun className="h-4 w-4" />
@@ -324,7 +324,7 @@ export function DailyStudyCard({
       )}
 
       {/* Body */}
-      <div className="p-5 sm:p-6 space-y-5">
+      <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-5">
         {/* Restore Personal Streak banner (when eligible) */}
         {canRestoreDate && onRestoreStreak && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6cc8f] bg-[#fef8e8] px-4 py-3 text-xs text-[#6f4e14]">
@@ -353,8 +353,8 @@ export function DailyStudyCard({
         )}
 
         {/* Topic Title & CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-2.5 min-w-0 flex-1">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
+          <div className="space-y-1.5 sm:space-y-2.5 min-w-0 flex-1">
             {dailyTopic.passages && dailyTopic.passages.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 {dailyTopic.passages.map((p) => (
@@ -371,7 +371,7 @@ export function DailyStudyCard({
 
             <Link
               to={`/groups/${groupId}/topics/${dailyTopic.id}`}
-              className="block font-scripture text-2xl sm:text-[1.7rem] font-semibold text-[#1b362b] hover:text-[#2a6249] transition-colors leading-snug"
+              className="block font-scripture text-xl sm:text-[1.7rem] font-semibold text-[#1b362b] hover:text-[#2a6249] transition-colors leading-snug"
             >
               {dailyTopic.title}
             </Link>
@@ -403,7 +403,7 @@ export function DailyStudyCard({
         <GrowingPondBanner streakDays={groupCurrent} longestDays={groupLongest} />
 
         {/* Footer: participation + individual member streaks strip */}
-        <div className="border-t border-[#e5dfd2] pt-4 space-y-3">
+        <div className="border-t border-[#e5dfd2] pt-3 sm:pt-4 space-y-2.5 sm:space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5d6e65]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1 font-medium text-[#2c3f35]">

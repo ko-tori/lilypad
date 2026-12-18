@@ -591,7 +591,7 @@ export function GroupPage() {
 
   return (
     <Layout mobileTitle={group.name} mobileBackTo="/">
-      <div className="space-y-5">
+      <div className="space-y-3.5 sm:space-y-5">
         {/* Desktop Group Header Banner (hidden on mobile; group name lives in collapsible top nav) */}
         <div
           className={`hidden md:block relative rounded-3xl bg-gradient-to-br ${theme.banner} p-6 text-white shadow-sm`}
@@ -758,19 +758,19 @@ export function GroupPage() {
 
         {/* Navigation Tabs */}
         <div className="flex items-center justify-between border-b border-[#e3ddd0]">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-6">
             <button
               type="button"
               onClick={() => setTab('topics')}
-              className={`inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 border-b-2 pb-2 sm:pb-3 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 tab === 'topics'
                   ? 'border-[#275340] text-[#1b362b]'
                   : 'border-transparent text-[#6b7b72] hover:text-[#1b362b]'
               }`}
             >
-              <BookOpen className="h-4 w-4" />
+              <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Discussion Topics
-              <span className="rounded-full bg-[#ece7dc] px-2 py-0.5 text-xs text-[#4b5c53]">
+              <span className="rounded-full bg-[#ece7dc] px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs text-[#4b5c53]">
                 {topics.length}
               </span>
             </button>
@@ -780,15 +780,15 @@ export function GroupPage() {
                 setTab('members');
                 setEditorOpen(false);
               }}
-              className={`inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 border-b-2 pb-2 sm:pb-3 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 tab === 'members'
                   ? 'border-[#275340] text-[#1b362b]'
                   : 'border-transparent text-[#6b7b72] hover:text-[#1b362b]'
               }`}
             >
-              <Settings className="h-4 w-4" />
+              <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Group Settings
-              <span className="rounded-full bg-[#ece7dc] px-2 py-0.5 text-xs text-[#4b5c53]">
+              <span className="rounded-full bg-[#ece7dc] px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs text-[#4b5c53]">
                 {members.length}
               </span>
             </button>
@@ -797,7 +797,7 @@ export function GroupPage() {
 
         {/* Tab Content */}
         {tab === 'topics' ? (
-          <div className="space-y-6">
+          <div className="space-y-3.5 sm:space-y-6">
             {todaysDailyTopic && !editorOpen && (
               <DailyStudyCard
                 groupId={group.id}
@@ -1233,7 +1233,7 @@ export function GroupPage() {
                     No topics match your current filter.
                   </div>
                 ) : (
-                  <div className="space-y-3.5">
+                  <div className="space-y-2.5 sm:space-y-3.5">
                     {filteredTopics.map((topic) => {
                       const unread = isTopicUnread(topic);
                       const isSaved = bookmarkedIds.has(topic.id);
@@ -1241,11 +1241,11 @@ export function GroupPage() {
                         <Link
                           key={topic.id}
                           to={`/groups/${group.id}/topics/${topic.id}`}
-                          className="group block rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-5 sm:p-6 transition-all hover:border-[#bfd6c8] hover:bg-white hover:shadow-xs"
+                          className="group block rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-6 transition-all hover:border-[#bfd6c8] hover:bg-white hover:shadow-xs"
                         >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="min-w-0 flex-1 space-y-2.5">
-                              <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex items-start justify-between gap-2.5 sm:gap-4">
+                            <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2.5">
+                              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 {unread && (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-[#275340] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                                     New
@@ -1302,17 +1302,17 @@ export function GroupPage() {
                           )}
                         </div>
 
-                        <h3 className="font-scripture text-xl sm:text-2xl font-semibold text-[#1b362b] group-hover:text-[#2a6249] transition-colors">
+                        <h3 className="font-scripture text-lg sm:text-2xl font-semibold text-[#1b362b] group-hover:text-[#2a6249] transition-colors leading-snug">
                           {getTopicDisplayTitle(topic)}
                         </h3>
 
                         {topic.title.trim() && topic.body && (
-                          <p className="text-sm text-[#54655c] line-clamp-2 leading-relaxed">
+                          <p className="text-xs sm:text-sm text-[#54655c] line-clamp-2 leading-relaxed">
                             {topic.body.replace(/[#>*_`[\]]/g, '')}
                           </p>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#6c7c73]">
+                        <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 pt-0.5 sm:pt-1 text-[11px] sm:text-xs text-[#6c7c73]">
                           {topic.author && (
                             <span className="inline-flex items-center gap-1.5 font-medium text-[#3b4d44]">
                               <span
@@ -1743,7 +1743,7 @@ export function GroupPage() {
               />
               <div
                 role="menu"
-                className="fixed left-1/2 -translate-x-1/2 bottom-[calc(8.25rem+env(safe-area-inset-bottom))] z-50 w-60 overflow-hidden rounded-2xl border border-[#e0d9ca] bg-[#fbfaf7] p-1.5 text-[#1d2b24] shadow-2xl"
+                className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7.6rem+env(safe-area-inset-bottom))] z-50 w-60 overflow-hidden rounded-2xl border border-[#e0d9ca] bg-[#fbfaf7] p-1.5 text-[#1d2b24] shadow-2xl"
               >
                 <button
                   type="button"
@@ -1810,7 +1810,7 @@ export function GroupPage() {
             aria-expanded={mobileFabMenuOpen}
             aria-haspopup="menu"
             aria-label={mobileFabMenuOpen ? 'Close new post menu' : 'Create new post'}
-            className="fixed left-1/2 -translate-x-1/2 bottom-[calc(4.35rem+env(safe-area-inset-bottom))] z-50 flex h-13 w-13 items-center justify-center rounded-full bg-[#275340] text-white shadow-lg ring-4 ring-[#f6f4ee] active:scale-95 transition-transform cursor-pointer"
+            className="fixed left-1/2 -translate-x-1/2 bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#275340] text-white shadow-lg ring-4 ring-[#f6f4ee] active:scale-95 transition-transform cursor-pointer"
           >
             {mobileFabMenuOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
           </button>

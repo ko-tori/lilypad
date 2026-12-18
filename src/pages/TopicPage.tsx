@@ -747,7 +747,7 @@ export function TopicPage() {
 
   return (
     <Layout>
-      <div className="mx-auto w-full max-w-4xl min-w-0 space-y-6 sm:space-y-8">
+      <div className="mx-auto w-full max-w-4xl min-w-0 space-y-4 sm:space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <Link
             to={`/groups/${group.id}`}
@@ -825,9 +825,9 @@ export function TopicPage() {
             saving={savingEdit}
           />
         ) : (
-          <article className="rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-4 sm:p-9 shadow-2xs space-y-6 min-w-0 overflow-hidden break-words">
+          <article className="rounded-2xl sm:rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-9 shadow-2xs space-y-4 sm:space-y-6 min-w-0 overflow-hidden break-words">
             {/* Topic header */}
-            <header className="space-y-3 border-b border-[#ece7dc] pb-6">
+            <header className="space-y-2 sm:space-y-3 border-b border-[#ece7dc] pb-4 sm:pb-6">
               <div className="flex flex-wrap items-center gap-2">
                 {topic.topic_type && topic.topic_type !== 'discussion' && (
                   <span
@@ -962,10 +962,10 @@ export function TopicPage() {
         )}
 
         {/* Async Discussion Thread */}
-        <section className="space-y-5">
+        <section className="space-y-3.5 sm:space-y-5">
           <div className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-[#316950]" />
-            <h2 className="font-scripture text-2xl font-semibold text-[#1b362b]">
+            <h2 className="font-scripture text-xl sm:text-2xl font-semibold text-[#1b362b]">
               Reflections ({replies.length})
             </h2>
           </div>

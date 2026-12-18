@@ -268,7 +268,7 @@ export function DashboardPage() {
         </div>
       }
     >
-      <div className="space-y-8 min-w-0">
+      <div className="space-y-5 sm:space-y-8 min-w-0">
         {/* Pending Email Invitations */}
         {invitations.length > 0 && (
           <section className="space-y-3 min-w-0">
@@ -316,13 +316,13 @@ export function DashboardPage() {
         )}
 
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3">
             <div>
-              <h1 className="font-scripture text-3xl sm:text-4xl font-semibold text-[#1b362b]">
+              <h1 className="font-scripture text-2xl sm:text-4xl font-semibold text-[#1b362b] leading-tight">
                 Your Study Groups
               </h1>
-              <p className="mt-1 text-sm text-[#5c6e64]">
+              <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-[#5c6e64]">
                 Choose a circle to read Scripture, open a new topic, or catch up on reflections.
               </p>
             </div>
@@ -368,7 +368,7 @@ export function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map((group) => {
               const theme = GROUP_THEMES[group.cover_theme] || GROUP_THEMES.sage;
               return (
@@ -377,16 +377,16 @@ export function DashboardPage() {
                   to={`/groups/${group.id}`}
                   className="group flex flex-col min-w-0 overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#c6d9cd] hover:shadow-md"
                 >
-                  <div className={`h-24 bg-gradient-to-br ${theme.banner} p-5 flex items-end`}>
-                    <h2 className="font-scripture text-xl font-semibold text-white line-clamp-1">
+                  <div className={`h-16 sm:h-24 bg-gradient-to-br ${theme.banner} p-3.5 sm:p-5 flex items-end`}>
+                    <h2 className="font-scripture text-lg sm:text-xl font-semibold text-white line-clamp-1">
                       {group.name}
                     </h2>
                   </div>
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <p className="text-sm text-[#52635a] line-clamp-2 min-h-[2.5rem]">
+                  <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-5">
+                    <p className="text-xs sm:text-sm text-[#52635a] line-clamp-2 sm:min-h-[2.5rem]">
                       {group.description || 'An async Bible study circle on LilyPad.'}
                     </p>
-                    <div className="mt-5 flex items-center justify-between border-t border-[#ece7dc] pt-3.5 text-xs text-[#687870]">
+                    <div className="mt-3 sm:mt-5 flex items-center justify-between border-t border-[#ece7dc] pt-2.5 sm:pt-3.5 text-xs text-[#687870]">
                       <div className="flex items-center gap-3.5">
                         <span className="inline-flex items-center gap-1">
                           <Users className="h-3.5 w-3.5" />
@@ -411,9 +411,9 @@ export function DashboardPage() {
 
         {/* Catch-Up Feed & Personal Bookmarks */}
         {!loading && (catchUp.length > 0 || bookmarks.length > 0) && (
-          <div className="grid gap-6 lg:grid-cols-12 pt-2 min-w-0">
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-12 pt-0 sm:pt-2 min-w-0">
             {/* Catch-Up Feed */}
-            <section className="lg:col-span-7 space-y-3 min-w-0">
+            <section className="lg:col-span-7 space-y-2 sm:space-y-3 min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
                 <Bell className="h-4 w-4 shrink-0" />
                 <span>Catch-Up Feed</span>
@@ -423,7 +423,7 @@ export function DashboardPage() {
                   <Link
                     key={item.id}
                     to={`/groups/${item.group_id}/topics/${item.id}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3.5 min-w-0 hover:bg-white transition-colors"
+                    className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3.5 min-w-0 hover:bg-white transition-colors"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-1.5 min-w-0">
@@ -458,13 +458,13 @@ export function DashboardPage() {
             </section>
 
             {/* Personal Bookmarks */}
-            <section className="lg:col-span-5 space-y-3 min-w-0">
+            <section className="lg:col-span-5 space-y-2 sm:space-y-3 min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
                 <Bookmark className="h-4 w-4 shrink-0" />
                 <span>Saved Bookmarks ({bookmarks.length})</span>
               </div>
               {bookmarks.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-6 text-center text-xs text-[#64756c]">
+                <div className="rounded-2xl border border-dashed border-[#d8d1c2] bg-[#fbfaf7] p-4 sm:p-6 text-center text-xs text-[#64756c]">
                   Tap the bookmark icon on any study topic to save it here for quick reference.
                 </div>
               ) : (
@@ -473,7 +473,7 @@ export function DashboardPage() {
                     <Link
                       key={bm.id}
                       to={`/groups/${bm.group_id}/topics/${bm.topic_id}`}
-                      className="block px-4 py-3.5 min-w-0 hover:bg-white transition-colors"
+                      className="block px-3.5 py-2.5 sm:px-4 sm:py-3.5 min-w-0 hover:bg-white transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] text-[#64756c] min-w-0">
                         <span className="font-semibold truncate min-w-0">{bm.group_name}</span>

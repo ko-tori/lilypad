@@ -262,21 +262,21 @@ export function Layout({
           headerHidden ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
-        <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 min-w-0">
+        <div className="mx-auto flex h-12 sm:h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 min-w-0">
           {mobileTitle ? (
             <>
               {/* Mobile contextual title in collapsible top nav */}
-              <div className="flex md:hidden items-center gap-2 min-w-0 flex-1">
+              <div className="flex md:hidden items-center gap-1.5 min-w-0 flex-1">
                 {mobileBackTo && (
                   <Link
                     to={mobileBackTo}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#316950] hover:bg-[#ece7dc] transition-colors"
+                    className="inline-flex h-8 w-8 -ml-1 shrink-0 items-center justify-center rounded-full text-[#316950] hover:bg-[#ece7dc] transition-colors"
                     aria-label="Back to all study groups"
                   >
                     <ArrowLeft className="h-4.5 w-4.5" />
                   </Link>
                 )}
-                <span className="font-scripture text-lg font-semibold tracking-tight text-[#1b362b] truncate">
+                <span className="font-scripture text-lg font-semibold leading-none tracking-tight text-[#1b362b] truncate pt-0.5">
                   {mobileTitle}
                 </span>
               </div>
@@ -295,13 +295,13 @@ export function Layout({
               </Link>
             </>
           ) : (
-            <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-              <LilyPadLogo size={32} />
-              <div className="leading-tight">
-                <span className="font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors">
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+              <LilyPadLogo size={28} />
+              <div className="flex flex-col justify-center">
+                <span className="font-scripture text-lg sm:text-xl font-semibold leading-none tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors pt-0.5 sm:pt-0">
                   LilyPad
                 </span>
-                <span className="hidden sm:block text-[11px] font-medium tracking-wide text-[#6b7b72]">
+                <span className="hidden sm:block text-[11px] font-medium leading-tight tracking-wide text-[#6b7b72] mt-0.5">
                   Async Bible Study
                 </span>
               </div>
@@ -389,7 +389,7 @@ export function Layout({
 
       <main
         id="main-content"
-        className="flex-1 mx-auto w-full max-w-6xl min-w-0 px-3.5 py-5 sm:px-6 sm:py-7 pb-24 md:pb-8"
+        className="flex-1 mx-auto w-full max-w-6xl min-w-0 px-3 py-3 sm:px-6 sm:py-7 pb-20 md:pb-8"
       >
         {children}
       </main>
@@ -407,7 +407,7 @@ export function Layout({
           aria-label="Mobile navigation"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#e2dcd0] bg-[#fbfaf7]/96 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="grid grid-cols-3 h-15">
+          <div className="grid grid-cols-3 h-13">
             <Link
               to="/"
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
