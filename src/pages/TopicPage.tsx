@@ -129,8 +129,8 @@ function ReplyComposer({
   return (
     <form
       onSubmit={handleFormSubmit}
-      className={`rounded-2xl border border-[#dfd8c8] bg-white space-y-3.5 shadow-2xs ${
-        compact ? 'p-4' : 'p-5'
+      className={`rounded-2xl border border-[#dfd8c8] bg-white space-y-2 sm:space-y-3 shadow-2xs ${
+        compact ? 'p-3 sm:p-4' : 'p-3 sm:p-5'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -198,7 +198,7 @@ function ReplyComposer({
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] p-3 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:border-[#438466] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-y"
+        className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] p-2.5 sm:p-3 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:border-[#438466] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-y"
       />
 
       {showPicker && pending.hasPending && (
@@ -235,12 +235,12 @@ function ReplyComposer({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 pt-0.5">
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl px-3.5 py-2 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+            className="rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
           >
             Cancel
           </button>
@@ -248,7 +248,7 @@ function ReplyComposer({
         <button
           type="submit"
           disabled={posting || (!body.trim() && !passage)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 transition-colors cursor-pointer"
         >
           {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           <span>{submitLabel}</span>
@@ -747,11 +747,11 @@ export function TopicPage() {
 
   return (
     <Layout>
-      <div className="mx-auto w-full max-w-4xl min-w-0 space-y-4 sm:space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+      <div className="mx-auto w-full max-w-4xl min-w-0 space-y-2.5 sm:space-y-7">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 min-w-0 -mt-0.5 sm:mt-0">
           <Link
             to={`/groups/${group.id}`}
-            className="inline-flex items-center gap-1.5 min-w-0 max-w-full text-xs font-semibold uppercase tracking-wider text-[#5c6e64] hover:text-[#1b362b]"
+            className="inline-flex items-center gap-1.5 min-w-0 max-w-full py-1 text-xs font-semibold uppercase tracking-wider text-[#5c6e64] hover:text-[#1b362b]"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{group.name}</span>
@@ -762,7 +762,7 @@ export function TopicPage() {
               <button
                 type="button"
                 onClick={handleToggleBookmark}
-                className={`inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   isBookmarked
                     ? 'bg-[#e3efe7] text-[#234a38]'
                     : 'text-[#5c6e64] hover:bg-[#ece7dc]'
@@ -778,7 +778,7 @@ export function TopicPage() {
                   <button
                     type="button"
                     onClick={handleTogglePin}
-                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       topic.is_pinned
                         ? 'bg-[#e3efe7] text-[#234a38]'
                         : 'text-[#5c6e64] hover:bg-[#ece7dc]'
@@ -791,7 +791,7 @@ export function TopicPage() {
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
                 >
                   <Edit3 className="h-3.5 w-3.5 shrink-0" />
                   <span>Edit</span>
@@ -799,7 +799,7 @@ export function TopicPage() {
                 <button
                   type="button"
                   onClick={handleDeleteTopic}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" />
                   <span>Delete</span>
@@ -825,9 +825,9 @@ export function TopicPage() {
             saving={savingEdit}
           />
         ) : (
-          <article className="rounded-2xl sm:rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-9 shadow-2xs space-y-4 sm:space-y-6 min-w-0 overflow-hidden break-words">
+          <article className="rounded-2xl sm:rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-9 shadow-2xs space-y-3 sm:space-y-6 min-w-0 overflow-hidden break-words">
             {/* Topic header */}
-            <header className="space-y-2 sm:space-y-3 border-b border-[#ece7dc] pb-4 sm:pb-6">
+            <header className="space-y-2 sm:space-y-3 border-b border-[#ece7dc] pb-3.5 sm:pb-6">
               <div className="flex flex-wrap items-center gap-2">
                 {topic.topic_type && topic.topic_type !== 'discussion' && (
                   <span
@@ -907,7 +907,7 @@ export function TopicPage() {
 
             {/* Freeform Body */}
             {topic.body && (
-              <div className="pt-1">
+              <div>
                 <MarkdownContent content={topic.body} />
               </div>
             )}

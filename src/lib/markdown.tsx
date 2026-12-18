@@ -205,7 +205,9 @@ export function MarkdownContent({
   }
 
   return (
-    <div className={`text-[0.96rem] break-words [overflow-wrap:anywhere] ${className}`}>
+    <div
+      className={`text-[0.96rem] break-words [overflow-wrap:anywhere] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 ${className}`}
+    >
       {blocks}
     </div>
   );

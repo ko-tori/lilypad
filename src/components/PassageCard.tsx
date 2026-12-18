@@ -260,7 +260,7 @@ export function PassageCard({
       </div>
 
       {onQuoteVerse && !fetching && (
-        <p className="mt-2.5 text-[11px] font-sans text-[#637a6e]">
+        <p className="mt-1.5 sm:mt-2.5 text-[11px] font-sans text-[#637a6e]">
           Tip: Click any verse to quote it directly into your reflection.
         </p>
       )}

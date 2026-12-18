@@ -324,7 +324,7 @@ export function DailyStudyCard({
       )}
 
       {/* Body */}
-      <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-5">
+      <div className="p-3.5 sm:p-6 space-y-2.5 sm:space-y-5">
         {/* Restore Personal Streak banner (when eligible) */}
         {canRestoreDate && onRestoreStreak && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6cc8f] bg-[#fef8e8] px-4 py-3 text-xs text-[#6f4e14]">
@@ -353,8 +353,8 @@ export function DailyStudyCard({
         )}
 
         {/* Topic Title & CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
-          <div className="space-y-1.5 sm:space-y-2.5 min-w-0 flex-1">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
+          <div className="space-y-1 sm:space-y-2.5 min-w-0 flex-1">
             {dailyTopic.passages && dailyTopic.passages.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 {dailyTopic.passages.map((p) => (
