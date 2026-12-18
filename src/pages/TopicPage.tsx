@@ -29,7 +29,14 @@ import {
 import { LinksList, MediaGallery } from '../components/MediaGallery';
 import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor';
 import { MarkdownContent } from '../lib/markdown';
-import { formatCalendarDate, formatRelativeTime, getInitials, getLocalDateIso } from '../lib/themes';
+import {
+  TOPIC_TYPE_META,
+  formatCalendarDate,
+  formatRelativeTime,
+  getInitials,
+  getLocalDateIso,
+  getTopicDisplayTitle,
+} from '../lib/themes';
 import type {
   GroupTag,
   PassageAttachment,
@@ -404,6 +411,7 @@ export function TopicPage() {
       .from('topics')
       .update({
         title: payload.title,
+        topic_type: payload.topic_type,
         body: payload.body,
         passages: payload.passages,
         media: payload.media,
@@ -821,6 +829,15 @@ export function TopicPage() {
             {/* Topic header */}
             <header className="space-y-3 border-b border-[#ece7dc] pb-6">
               <div className="flex flex-wrap items-center gap-2">
+                {topic.topic_type && topic.topic_type !== 'discussion' && (
+                  <span
+                    className={`inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-semibold ${
+                      TOPIC_TYPE_META[topic.topic_type].badgeClass
+                    }`}
+                  >
+                    {TOPIC_TYPE_META[topic.topic_type].label}
+                  </span>
+                )}
                 {topic.daily_date && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#fef4dc] px-3 py-0.5 text-[11px] font-semibold text-[#7a5414]">
                     <Sun className="h-3.5 w-3.5" />
@@ -848,9 +865,15 @@ export function TopicPage() {
                   );
                 })}
               </div>
-              <h1 className="font-scripture text-3xl sm:text-4xl font-semibold text-[#1b362b] leading-tight">
-                {topic.title}
-              </h1>
+              {topic.title.trim() ? (
+                <h1 className="font-scripture text-2xl sm:text-4xl font-semibold text-[#1b362b] leading-tight">
+                  {topic.title}
+                </h1>
+              ) : (
+                <h1 className="font-scripture text-2xl sm:text-3xl font-semibold text-[#1b362b] leading-tight">
+                  {getTopicDisplayTitle({ title: '', topic_type: topic.topic_type })}
+                </h1>
+              )}
               <div className="flex items-center gap-3 text-xs text-[#64756c]">
                 {topic.author && (
                   <div className="flex items-center gap-2 font-medium text-[#2c3d34]">

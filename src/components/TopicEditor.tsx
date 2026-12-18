@@ -17,12 +17,22 @@ import {
   AlertTriangle,
   Tag,
   Check,
+  ChevronDown,
+  BookOpen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { MarkdownContent } from '../lib/markdown';
 import { inferMediaType, normalizeUrl, uploadTopicMediaFile } from '../lib/media';
-import type { GroupTag, LinkAttachment, MediaAttachment, PassageAttachment, Topic } from '../types';
+import { TOPIC_TYPE_META } from '../lib/themes';
+import type {
+  GroupTag,
+  LinkAttachment,
+  MediaAttachment,
+  PassageAttachment,
+  Topic,
+  TopicType,
+} from '../types';
 import { PassageCard } from './PassageCard';
 import {
   PassageSelectorWidget,
@@ -32,6 +42,7 @@ import { LinksList, MediaGallery } from './MediaGallery';
 
 export interface TopicEditorPayload {
   title: string;
+  topic_type: TopicType;
   body: string;
   passages: PassageAttachment[];
   media: MediaAttachment[];
@@ -53,6 +64,7 @@ export function TopicEditor({
   groupId,
   availableTags,
   initialTagIds = [],
+  initialTopicType = 'discussion',
   onTagCreated,
   initialTopic,
   onSave,
@@ -62,6 +74,7 @@ export function TopicEditor({
   groupId: string;
   availableTags: GroupTag[];
   initialTagIds?: string[];
+  initialTopicType?: TopicType;
   onTagCreated?: (tag: GroupTag) => void;
   initialTopic?: Topic | null;
   onSave: (payload: TopicEditorPayload) => Promise<void>;
@@ -72,6 +85,9 @@ export function TopicEditor({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [topicType, setTopicType] = useState<TopicType>(
+    initialTopic?.topic_type || initialTopicType
+  );
   const [title, setTitle] = useState(initialTopic?.title || '');
   const [body, setBody] = useState(initialTopic?.body || '');
   const [bodyPreview, setBodyPreview] = useState(false);
@@ -84,6 +100,11 @@ export function TopicEditor({
   const [newTagColor, setNewTagColor] = useState(TAG_COLORS[0]);
   const [creatingTag, setCreatingTag] = useState(false);
   const [tagError, setTagError] = useState<string | null>(null);
+
+  // Collapsible sections — collapsed by default for a clean mobile experience
+  const [scriptureOpen, setScriptureOpen] = useState(false);
+  const [resourcesOpen, setResourcesOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(initialTagIds.length > 0);
 
   // Media URL form
   const [mediaUrl, setMediaUrl] = useState('');
@@ -103,6 +124,9 @@ export function TopicEditor({
     preview: null,
   });
   const [confirmUnattached, setConfirmUnattached] = useState(false);
+
+  const meta = TOPIC_TYPE_META[topicType];
+  const resourceCount = media.length + links.length;
 
   const insertFormatting = (prefix: string, suffix = '', placeholder = 'text') => {
     const el = textareaRef.current;
@@ -208,7 +232,6 @@ export function TopicEditor({
     if (!trimmed || !user) return;
     setTagError(null);
 
-    // If a tag with this name already exists in this group, just select it
     const existing = localTags.find((t) => t.name.toLowerCase() === trimmed.toLowerCase());
     if (existing) {
       if (!selectedTagIds.includes(existing.id)) {
@@ -249,6 +272,7 @@ export function TopicEditor({
     try {
       await onSave({
         title: title.trim(),
+        topic_type: topicType,
         body: body.trim(),
         passages: overridePassages ?? passages,
         media,
@@ -262,11 +286,15 @@ export function TopicEditor({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) {
+    if (!meta.titleOptional && !title.trim()) {
       setSubmitError('Please give your discussion topic a title.');
       return;
     }
-    if (pendingPassage.hasPending && !confirmUnattached) {
+    if (!title.trim() && !body.trim() && passages.length === 0) {
+      setSubmitError('Please write a message, add a title, or attach a passage.');
+      return;
+    }
+    if (scriptureOpen && pendingPassage.hasPending && !confirmUnattached) {
       setConfirmUnattached(true);
       return;
     }
@@ -279,14 +307,16 @@ export function TopicEditor({
       className="rounded-3xl border border-[#dfd8c8] bg-[#fbfaf7] shadow-sm overflow-hidden"
     >
       {/* Editor Header */}
-      <div className="flex items-center justify-between border-b border-[#e6e0d3] bg-white px-6 py-4">
-        <div>
-          <h2 className="font-scripture text-2xl font-semibold text-[#1b362b]">
-            {initialTopic ? 'Edit Discussion Topic' : 'Open a New Discussion Topic'}
-          </h2>
-          <p className="text-xs text-[#64756c]">
-            Anchor your conversation with Scripture passages, reflection notes, media, and links.
-          </p>
+      <div className="flex items-center justify-between border-b border-[#e6e0d3] bg-white px-4 sm:px-6 py-3.5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-scripture text-xl sm:text-2xl font-semibold text-[#1b362b]">
+              {initialTopic ? `Edit ${meta.label}` : `New ${meta.label}`}
+            </h2>
+            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}>
+              {meta.shortLabel}
+            </span>
+          </div>
         </div>
         <button
           type="button"
@@ -298,157 +328,57 @@ export function TopicEditor({
         </button>
       </div>
 
-      <div className="p-6 space-y-7">
+      <div className="p-4 sm:p-6 space-y-5">
         {submitError && (
           <div className="rounded-xl border border-[#e7c2be] bg-[#fdf2f1] px-4 py-3 text-sm text-[#99322a]">
             {submitError}
           </div>
         )}
 
-        {/* 1. Title */}
+        {/* Quick type switcher */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['sharing', 'question', 'prayer', 'discussion'] as TopicType[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTopicType(t)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                topicType === t
+                  ? 'bg-[#275340] text-white'
+                  : 'bg-[#ece7dc] text-[#4b5c53] hover:bg-[#e1dacb]'
+              }`}
+            >
+              {TOPIC_TYPE_META[t].label}
+            </button>
+          ))}
+        </div>
+
+        {/* 1. Title (Optional for Sharing / Question / Prayer Request) */}
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c6e64] mb-1.5">
-            Topic Title
+            Title {meta.titleOptional && <span className="normal-case font-normal text-[#7a877f]">(optional)</span>}
           </label>
           <input
             type="text"
-            required
+            required={!meta.titleOptional}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Week 3: The Word Became Flesh"
-            className="w-full rounded-2xl border border-[#dad3c4] bg-white px-4 py-3 font-scripture text-xl font-medium text-[#1b362b] placeholder:text-[#9aa79f] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20"
+            placeholder={meta.placeholderTitle}
+            className="w-full rounded-2xl border border-[#dad3c4] bg-white px-4 py-2.5 font-scripture text-lg sm:text-xl font-medium text-[#1b362b] placeholder:text-[#9aa79f] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20"
           />
         </div>
 
-        {/* 1b. Per-Group Tags */}
-        <section className="rounded-2xl border border-[#ded8c9] bg-white p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#edf4ef] text-[#275340]">
-                <Tag className="h-4 w-4" />
-              </span>
-              <div>
-                <span className="text-sm font-semibold text-[#1b362b]">Group Tags</span>
-                <span className="ml-2 text-[11px] text-[#6b7b72]">
-                  Saved only for this study group
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {localTags.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {localTags.map((tag) => {
-                const active = selectedTagIds.includes(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
-                      active
-                        ? 'text-white shadow-2xs'
-                        : 'border-[#ddd6c7] bg-[#fbfaf7] text-[#3f5248] hover:bg-[#f1ede4]'
-                    }`}
-                    style={
-                      active
-                        ? { backgroundColor: tag.color, borderColor: tag.color }
-                        : undefined
-                    }
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: active ? '#ffffff' : tag.color }}
-                    />
-                    <span>{tag.name}</span>
-                    {active && <Check className="h-3 w-3" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <input
-              type="text"
-              value={newTagName}
-              onChange={(e) => setNewTagName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  void handleCreateTag();
-                }
-              }}
-              placeholder="New group tag (e.g. Sermon Notes, Prayer, Q&A)..."
-              maxLength={32}
-              className="flex-1 min-w-[180px] rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
-            />
-            <div className="flex items-center gap-1">
-              {TAG_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setNewTagColor(c)}
-                  className={`h-5 w-5 rounded-full transition-transform cursor-pointer ${
-                    newTagColor === c ? 'scale-115 ring-2 ring-offset-1 ring-[#275340]' : 'opacity-75 hover:opacity-100'
-                  }`}
-                  style={{ backgroundColor: c }}
-                  title="Tag color"
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              disabled={creatingTag || !newTagName.trim()}
-              onClick={() => void handleCreateTag()}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-1.5 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
-            >
-              {creatingTag ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
-              Add Tag
-            </button>
-          </div>
-
-          {tagError && <p className="text-xs text-[#99322a]">{tagError}</p>}
-        </section>
-
-        {/* 2. Scripture Passage Selector */}
-        <section className="space-y-3">
-          <PassageSelectorWidget
-            onAddPassage={(p) => {
-              setPassages((prev) => [...prev, p]);
-              setConfirmUnattached(false);
-            }}
-            onPendingChange={(state) => {
-              setPendingPassage(state);
-              if (!state.hasPending) setConfirmUnattached(false);
-            }}
-          />
-
-          {passages.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
-                Attached Passages ({passages.length})
-              </p>
-              {passages.map((p) => (
-                <PassageCard
-                  key={p.id}
-                  passage={p}
-                  onRemove={() => setPassages((prev) => prev.filter((item) => item.id !== p.id))}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 3. Freeform Text Editor */}
+        {/* 2. Freeform Text Editor */}
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
-              Notes, Context & Study Questions
+              {topicType === 'prayer'
+                ? 'Prayer Request'
+                : topicType === 'question'
+                  ? 'Your Question'
+                  : topicType === 'sharing'
+                    ? 'What’s on Your Heart'
+                    : 'Notes, Context & Study Questions'}
             </label>
             <div className="inline-flex rounded-lg bg-[#ece7dc] p-0.5 text-xs font-medium">
               <button
@@ -517,20 +447,24 @@ export function TopicEditor({
                 >
                   <Quote className="h-4 w-4" />
                 </button>
-                <div className="mx-1 h-4 w-px bg-[#dcd5c7]" />
-                <button
-                  type="button"
-                  onClick={insertReflectionTemplate}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#275340] hover:bg-[#e3efe7] cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Study Prompt Template
-                </button>
+                {topicType === 'discussion' && (
+                  <>
+                    <div className="mx-1 h-4 w-px bg-[#dcd5c7]" />
+                    <button
+                      type="button"
+                      onClick={insertReflectionTemplate}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#275340] hover:bg-[#e3efe7] cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Template
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
             {bodyPreview ? (
-              <div className="min-h-[160px] p-4">
+              <div className="min-h-[130px] p-4">
                 {body.trim() ? (
                   <MarkdownContent content={body} />
                 ) : (
@@ -540,139 +474,331 @@ export function TopicEditor({
             ) : (
               <textarea
                 ref={textareaRef}
-                rows={6}
+                rows={5}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder="Share background notes, observations, or open-ended questions for your group to reflect on..."
-                className="w-full bg-white p-4 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:outline-none resize-y"
+                placeholder={meta.placeholderBody}
+                className="w-full bg-white p-3.5 sm:p-4 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:outline-none resize-y"
               />
             )}
           </div>
         </section>
 
-        {/* 4. Media Section */}
-        <section className="rounded-2xl border border-[#ded8c9] bg-white p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+        {/* 3. Collapsible Scripture Passage Selector (collapsed by default) */}
+        <section className="rounded-2xl border border-[#ded8c9] bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setScriptureOpen((v) => !v)}
+            aria-expanded={scriptureOpen}
+            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-[#f8f6f0] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e3efe7] text-[#275340]">
+                <BookOpen className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-[#1b362b]">
+                Scripture Passages
+              </span>
+              {passages.length > 0 && (
+                <span className="rounded-full bg-[#e3efe7] px-2 py-0.5 text-[11px] font-bold text-[#1f4736]">
+                  {passages.length}
+                </span>
+              )}
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 text-[#64756c] transition-transform ${
+                scriptureOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {scriptureOpen && (
+            <div className="border-t border-[#ece7dc] p-4 space-y-3">
+              <PassageSelectorWidget
+                onAddPassage={(p) => {
+                  setPassages((prev) => [...prev, p]);
+                  setConfirmUnattached(false);
+                }}
+                onPendingChange={(state) => {
+                  setPendingPassage(state);
+                  if (!state.hasPending) setConfirmUnattached(false);
+                }}
+              />
+            </div>
+          )}
+
+          {passages.length > 0 && (
+            <div className="border-t border-[#ece7dc] p-4 space-y-3 bg-[#fbfaf7]">
+              {passages.map((p) => (
+                <PassageCard
+                  key={p.id}
+                  passage={p}
+                  compact
+                  onRemove={() => setPassages((prev) => prev.filter((item) => item.id !== p.id))}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 4. Collapsible Media & Resources (collapsed by default) */}
+        <section className="rounded-2xl border border-[#ded8c9] bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setResourcesOpen((v) => !v)}
+            aria-expanded={resourcesOpen}
+            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-[#f8f6f0] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3ede1] text-[#7c5a30]">
                 <ImageIcon className="h-4 w-4" />
               </span>
               <span className="text-sm font-semibold text-[#1b362b]">
-                Media (Images, YouTube/Vimeo Videos, Audio)
+                Media &amp; Resources
               </span>
-            </div>
-
-            <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#eef4f0] px-3 py-1.5 text-xs font-semibold text-[#234a38] hover:bg-[#dfece3] transition-colors cursor-pointer">
-              {uploadingMedia ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload File
-                </>
+              {resourceCount > 0 && (
+                <span className="rounded-full bg-[#f3ede1] px-2 py-0.5 text-[11px] font-bold text-[#7c5a30]">
+                  {resourceCount}
+                </span>
               )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*,audio/*"
-                disabled={uploadingMedia}
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input
-              type="text"
-              value={mediaUrl}
-              onChange={(e) => setMediaUrl(e.target.value)}
-              placeholder="Paste image, YouTube, Vimeo, or audio URL..."
-              className="sm:col-span-6 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 text-[#64756c] transition-transform ${
+                resourcesOpen ? 'rotate-180' : ''
+              }`}
             />
-            <input
-              type="text"
-              value={mediaCaption}
-              onChange={(e) => setMediaCaption(e.target.value)}
-              placeholder="Optional caption"
-              className="sm:col-span-4 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleAddMediaUrl}
-              disabled={!mediaUrl.trim()}
-              className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add URL
-            </button>
-          </div>
+          </button>
 
-          {mediaError && (
-            <p className="text-xs text-[#99322a]">{mediaError}</p>
+          {resourcesOpen && (
+            <div className="border-t border-[#ece7dc] p-4 space-y-5">
+              {/* Media upload / URL */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
+                    Images, Videos &amp; Audio
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#eef4f0] px-3 py-1.5 text-xs font-semibold text-[#234a38] hover:bg-[#dfece3] transition-colors cursor-pointer">
+                    {uploadingMedia ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload File
+                      </>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,audio/*"
+                      disabled={uploadingMedia}
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    value={mediaUrl}
+                    onChange={(e) => setMediaUrl(e.target.value)}
+                    placeholder="Paste image, YouTube, Vimeo, or audio URL..."
+                    className="sm:col-span-6 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs sm:text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={mediaCaption}
+                    onChange={(e) => setMediaCaption(e.target.value)}
+                    placeholder="Optional caption"
+                    className="sm:col-span-4 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs sm:text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddMediaUrl}
+                    disabled={!mediaUrl.trim()}
+                    className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add URL
+                  </button>
+                </div>
+
+                {mediaError && <p className="text-xs text-[#99322a]">{mediaError}</p>}
+              </div>
+
+              {/* Study Links */}
+              <div className="space-y-3 border-t border-[#ece7dc] pt-4">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
+                  <Link2 className="h-3.5 w-3.5 text-[#355170]" />
+                  <span>Study Links</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    value={linkUrl}
+                    onChange={(e) => setLinkUrl(e.target.value)}
+                    placeholder="https://bibleproject.com/..."
+                    className="sm:col-span-4 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs sm:text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={linkTitle}
+                    onChange={(e) => setLinkTitle(e.target.value)}
+                    placeholder="Link title"
+                    className="sm:col-span-4 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs sm:text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={linkDesc}
+                    onChange={(e) => setLinkDesc(e.target.value)}
+                    placeholder="Short note"
+                    className="sm:col-span-2 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs sm:text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddLink}
+                    disabled={!linkUrl.trim()}
+                    className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Link
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
-          <MediaGallery
-            media={media}
-            onRemove={(id) => setMedia((prev) => prev.filter((m) => m.id !== id))}
-          />
+          {resourceCount > 0 && (
+            <div className="border-t border-[#ece7dc] p-4 space-y-3 bg-[#fbfaf7]">
+              <MediaGallery
+                media={media}
+                onRemove={(id) => setMedia((prev) => prev.filter((m) => m.id !== id))}
+              />
+              <LinksList
+                links={links}
+                onRemove={(id) => setLinks((prev) => prev.filter((l) => l.id !== id))}
+              />
+            </div>
+          )}
         </section>
 
-        {/* 5. Links Section */}
-        <section className="rounded-2xl border border-[#ded8c9] bg-white p-4 sm:p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e7eef5] text-[#355170]">
-              <Link2 className="h-4 w-4" />
-            </span>
-            <span className="text-sm font-semibold text-[#1b362b]">
-              Study Links & Resources
-            </span>
-          </div>
+        {/* 5. Collapsible Per-Group Tags */}
+        <section className="rounded-2xl border border-[#ded8c9] bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setTagsOpen((v) => !v)}
+            aria-expanded={tagsOpen}
+            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-[#f8f6f0] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#edf4ef] text-[#275340]">
+                <Tag className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-[#1b362b]">Group Tags</span>
+              {selectedTagIds.length > 0 && (
+                <span className="rounded-full bg-[#e3efe7] px-2 py-0.5 text-[11px] font-bold text-[#1f4736]">
+                  {selectedTagIds.length}
+                </span>
+              )}
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 text-[#64756c] transition-transform ${
+                tagsOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input
-              type="text"
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="https://bibleproject.com/..."
-              className="sm:col-span-4 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
-            />
-            <input
-              type="text"
-              value={linkTitle}
-              onChange={(e) => setLinkTitle(e.target.value)}
-              placeholder="Link title (e.g. BibleProject Overview)"
-              className="sm:col-span-4 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
-            />
-            <input
-              type="text"
-              value={linkDesc}
-              onChange={(e) => setLinkDesc(e.target.value)}
-              placeholder="Short note (optional)"
-              className="sm:col-span-2 rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleAddLink}
-              disabled={!linkUrl.trim()}
-              className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-2 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Link
-            </button>
-          </div>
+          {tagsOpen && (
+            <div className="border-t border-[#ece7dc] p-4 space-y-3">
+              {localTags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {localTags.map((tag) => {
+                    const active = selectedTagIds.includes(tag.id);
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => toggleTag(tag.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'text-white shadow-2xs'
+                            : 'border-[#ddd6c7] bg-[#fbfaf7] text-[#3f5248] hover:bg-[#f1ede4]'
+                        }`}
+                        style={
+                          active
+                            ? { backgroundColor: tag.color, borderColor: tag.color }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: active ? '#ffffff' : tag.color }}
+                        />
+                        <span>{tag.name}</span>
+                        {active && <Check className="h-3 w-3" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-          <LinksList
-            links={links}
-            onRemove={(id) => setLinks((prev) => prev.filter((l) => l.id !== id))}
-          />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={newTagName}
+                  onChange={(e) => setNewTagName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleCreateTag();
+                    }
+                  }}
+                  placeholder="New group tag..."
+                  maxLength={32}
+                  className="flex-1 min-w-[150px] rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                />
+                <div className="flex items-center gap-1">
+                  {TAG_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setNewTagColor(c)}
+                      className={`h-5 w-5 rounded-full transition-transform cursor-pointer ${
+                        newTagColor === c
+                          ? 'scale-115 ring-2 ring-offset-1 ring-[#275340]'
+                          : 'opacity-75 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: c }}
+                      title="Tag color"
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={creatingTag || !newTagName.trim()}
+                  onClick={() => void handleCreateTag()}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-1.5 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
+                >
+                  {creatingTag ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
+                  Add
+                </button>
+              </div>
+
+              {tagError && <p className="text-xs text-[#99322a]">{tagError}</p>}
+            </div>
+          )}
         </section>
 
         {/* Unattached passage warning */}
-        {pendingPassage.hasPending && (
+        {scriptureOpen && pendingPassage.hasPending && (
           <div className="rounded-2xl border border-[#e6cc8f] bg-[#fef8e8] p-4 text-sm text-[#704f15] space-y-3">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="h-5 w-5 shrink-0 text-[#b78122] mt-0.5" />
@@ -682,8 +808,8 @@ export function TopicEditor({
                 </p>
                 <p className="text-xs text-[#7c5a1e] leading-relaxed">
                   {pendingPassage.preview
-                    ? 'You fetched this passage but haven’t attached it to the topic yet.'
-                    : 'You selected a passage in the Scripture selector above, but haven’t fetched and attached it yet.'}
+                    ? 'You fetched this passage but haven’t attached it yet.'
+                    : 'You selected a passage above, but haven’t fetched and attached it yet.'}
                 </p>
               </div>
             </div>
@@ -702,7 +828,7 @@ export function TopicEditor({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Attach & {initialTopic ? 'Save' : 'Publish'}
+                    Attach &amp; Post
                   </button>
                 )}
                 <button
@@ -711,7 +837,7 @@ export function TopicEditor({
                   onClick={() => void saveTopic()}
                   className="rounded-xl border border-[#d9be80] bg-white px-4 py-2 text-xs font-semibold text-[#704f15] hover:bg-[#fdf3da] cursor-pointer"
                 >
-                  {initialTopic ? 'Save Without It' : 'Publish Without It'}
+                  Post Without It
                 </button>
               </div>
             )}
@@ -719,7 +845,7 @@ export function TopicEditor({
         )}
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 border-t border-[#e6e0d3] pt-5">
+        <div className="flex items-center justify-end gap-3 border-t border-[#e6e0d3] pt-4">
           <button
             type="button"
             onClick={onCancel}
@@ -730,10 +856,10 @@ export function TopicEditor({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#275340] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 transition-colors shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#275340] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 transition-colors shadow-xs cursor-pointer"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{initialTopic ? 'Save Changes' : 'Publish Discussion Topic'}</span>
+            <span>{initialTopic ? 'Save Changes' : `Post ${meta.shortLabel}`}</span>
           </button>
         </div>
       </div>

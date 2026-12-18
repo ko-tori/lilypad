@@ -4,8 +4,27 @@ export interface Profile {
   email: string | null;
   avatar_color: string;
   bio: string;
+  notify_enabled?: boolean;
+  notify_new_topics?: boolean;
+  notify_replies?: boolean;
+  notify_daily_study?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export type TopicType = 'discussion' | 'sharing' | 'question' | 'prayer';
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  group_id: string;
+  topic_id: string | null;
+  actor_id: string | null;
+  kind: 'new_topic' | 'new_reply' | 'direct_reply' | 'daily_study';
+  title: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
 }
 
 export type CoverTheme = 'sage' | 'pond' | 'amber' | 'slate' | 'plum' | 'moss';
@@ -96,6 +115,7 @@ export interface Topic {
   group_id: string;
   author_id: string;
   title: string;
+  topic_type?: TopicType;
   body: string;
   passages: PassageAttachment[];
   media: MediaAttachment[];

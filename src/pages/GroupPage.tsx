@@ -23,6 +23,11 @@ import {
   Bookmark,
   X,
   Tag,
+  ChevronDown,
+  Edit3,
+  HeartHandshake,
+  HelpCircle,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -32,12 +37,15 @@ import { ReadingFrog } from '../components/CuteFrogs';
 import { DailyStudyCard } from '../components/DailyStudyCard';
 import {
   GROUP_THEMES,
+  TOPIC_TYPE_META,
   formatCalendarDate,
   formatRelativeTime,
   getInitials,
   getLocalDateIso,
+  getTopicDisplayTitle,
 } from '../lib/themes';
 import type {
+  CoverTheme,
   GroupDailyStreaks,
   GroupInvitation,
   GroupMember,
@@ -45,6 +53,7 @@ import type {
   Profile,
   StudyGroup,
   Topic,
+  TopicType,
 } from '../types';
 
 export function GroupPage() {
@@ -74,7 +83,16 @@ export function GroupPage() {
 
   const [tab, setTab] = useState<'topics' | 'members'>('topics');
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorType, setEditorType] = useState<TopicType>('sharing');
+  const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [savingTopic, setSavingTopic] = useState(false);
+
+  // Admin Edit Group modal
+  const [editGroupOpen, setEditGroupOpen] = useState(false);
+  const [editGroupName, setEditGroupName] = useState('');
+  const [editGroupDesc, setEditGroupDesc] = useState('');
+  const [editGroupTheme, setEditGroupTheme] = useState<CoverTheme>('sage');
+  const [savingGroup, setSavingGroup] = useState(false);
 
   // Invite controls
   const [copiedLink, setCopiedLink] = useState(false);
@@ -295,6 +313,7 @@ export function GroupPage() {
         group_id: group.id,
         author_id: user.id,
         title: payload.title,
+        topic_type: payload.topic_type,
         body: payload.body,
         passages: payload.passages,
         media: payload.media,
@@ -359,6 +378,42 @@ export function GroupPage() {
     if (!error) {
       setGroup((prev) => (prev ? { ...prev, daily_themes: themes } : prev));
     }
+  };
+
+  const openEditGroupModal = () => {
+    if (!group) return;
+    setEditGroupName(group.name);
+    setEditGroupDesc(group.description || '');
+    setEditGroupTheme(group.cover_theme || 'sage');
+    setEditGroupOpen(true);
+  };
+
+  const handleSaveGroupDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!group || !editGroupName.trim()) return;
+    setSavingGroup(true);
+    const { data, error } = await supabase
+      .from('study_groups')
+      .update({
+        name: editGroupName.trim(),
+        description: editGroupDesc.trim(),
+        cover_theme: editGroupTheme,
+      })
+      .eq('id', group.id)
+      .select('*')
+      .single();
+    setSavingGroup(false);
+    if (!error && data) {
+      setGroup(data as StudyGroup);
+      setEditGroupOpen(false);
+    }
+  };
+
+  const openNewComposer = (type: TopicType) => {
+    setEditorType(type);
+    setNewMenuOpen(false);
+    setTab('topics');
+    setEditorOpen(true);
   };
 
   const handleRestoreStreak = async (dateIso: string) => {
@@ -486,70 +541,159 @@ export function GroupPage() {
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5c6e64] hover:text-[#1b362b] transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          All Study Groups
-        </Link>
-
-        {/* Group Banner */}
+      <div className="space-y-5">
+        {/* Condensed Group Header Banner (includes back link, title, admin rename, and + New... menu) */}
         <div
-          className={`overflow-hidden rounded-3xl bg-gradient-to-br ${theme.banner} p-6 sm:p-8 text-white shadow-sm`}
+          className={`relative rounded-3xl bg-gradient-to-br ${theme.banner} p-4 sm:p-6 text-white shadow-sm`}
         >
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-xs">
-                <Users className="h-3.5 w-3.5" />
-                <span>
-                  {members.length} {members.length === 1 ? 'member' : 'members'}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5">
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-white/85">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-white hover:bg-white/25 transition-colors"
+                >
+                  <ArrowLeft className="h-3 w-3" />
+                  <span>Groups</span>
+                </Link>
+                <span className="inline-flex items-center gap-1">
+                  <Users className="h-3 w-3" />
+                  {members.length}
                 </span>
                 <span>·</span>
-                <span>
-                  {topics.length} {topics.length === 1 ? 'topic' : 'topics'}
-                </span>
+                <span>{topics.length} posts</span>
                 {streaks && (
                   <>
                     <span>·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Flame className="h-3.5 w-3.5 text-[#ffd28a]" />
-                      {streaks.group_current_streak}d group streak
+                      <Flame className="h-3 w-3 text-[#ffd28a]" />
+                      {streaks.group_current_streak}d
                     </span>
                   </>
                 )}
               </div>
-              <h1 className="font-scripture text-3xl sm:text-4xl font-semibold leading-tight">
-                {group.name}
-              </h1>
+
+              <div className="flex items-center gap-2">
+                <h1 className="font-scripture text-2xl sm:text-3xl font-semibold leading-tight truncate">
+                  {group.name}
+                </h1>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={openEditGroupModal}
+                    className="rounded-lg p-1.5 text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer shrink-0"
+                    title="Edit group name & details"
+                    aria-label="Edit group name"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
               {group.description && (
-                <p className="text-sm sm:text-base text-white/85 leading-relaxed">
+                <p className="text-xs sm:text-sm text-white/85 line-clamp-2 leading-relaxed">
                   {group.description}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setTab('members')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/25 backdrop-blur-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs sm:text-sm font-medium text-white hover:bg-white/25 backdrop-blur-xs transition-colors cursor-pointer"
               >
                 <UserPlus className="h-4 w-4" />
-                Invite
+                <span>Invite</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTab('topics');
-                  setEditorOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1b362b] hover:bg-[#f4f1ea] shadow-xs transition-colors cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                New Topic
-              </button>
+
+              {/* + New... Menu Trigger */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNewMenuOpen((v) => !v)}
+                  aria-expanded={newMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1b362b] hover:bg-[#f4f1ea] shadow-xs transition-colors cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>New...</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      newMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {newMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setNewMenuOpen(false)}
+                    />
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2 z-40 w-56 overflow-hidden rounded-2xl border border-[#e0d9ca] bg-[#fbfaf7] p-1.5 text-[#1d2b24] shadow-xl"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openNewComposer('sharing')}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#edf5ef] transition-colors cursor-pointer"
+                      >
+                        <MessageSquareHeart className="h-4 w-4 text-[#2f636e] shrink-0" />
+                        <div>
+                          <p className="font-semibold text-[#1b362b] leading-tight">Sharing</p>
+                          <p className="text-[11px] text-[#64756c]">Reflection or testimony</p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openNewComposer('question')}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#f4ecf7] transition-colors cursor-pointer"
+                      >
+                        <HelpCircle className="h-4 w-4 text-[#6d4563] shrink-0" />
+                        <div>
+                          <p className="font-semibold text-[#1b362b] leading-tight">Question</p>
+                          <p className="text-[11px] text-[#64756c]">Ask the group anything</p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openNewComposer('prayer')}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#fbeee9] transition-colors cursor-pointer"
+                      >
+                        <HeartHandshake className="h-4 w-4 text-[#9b4f3d] shrink-0" />
+                        <div>
+                          <p className="font-semibold text-[#1b362b] leading-tight">Prayer Request</p>
+                          <p className="text-[11px] text-[#64756c]">Invite the group to pray</p>
+                        </div>
+                      </button>
+
+                      <div className="my-1 border-t border-[#e8e2d5]" />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openNewComposer('discussion')}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#e3efe7] transition-colors cursor-pointer"
+                      >
+                        <BookOpen className="h-4 w-4 text-[#275340] shrink-0" />
+                        <div>
+                          <p className="font-semibold text-[#1b362b] leading-tight">
+                            Bible Study Topic
+                          </p>
+                          <p className="text-[11px] text-[#64756c]">Structured study post</p>
+                        </div>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -613,6 +757,7 @@ export function GroupPage() {
               <TopicEditor
                 groupId={group.id}
                 availableTags={groupTags}
+                initialTopicType={editorType}
                 onTagCreated={(tag) =>
                   setGroupTags((prev) =>
                     [...prev, tag].sort((a, b) => a.name.localeCompare(b.name))
@@ -794,6 +939,15 @@ export function GroupPage() {
                                     New
                                   </span>
                                 )}
+                                {topic.topic_type && topic.topic_type !== 'discussion' && (
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                      TOPIC_TYPE_META[topic.topic_type].badgeClass
+                                    }`}
+                                  >
+                                    {TOPIC_TYPE_META[topic.topic_type].shortLabel}
+                                  </span>
+                                )}
                                 {topic.daily_date && (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-[#fef4dc] px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5414]">
                                     <Sun className="h-3 w-3" />
@@ -837,10 +991,10 @@ export function GroupPage() {
                         </div>
 
                         <h3 className="font-scripture text-xl sm:text-2xl font-semibold text-[#1b362b] group-hover:text-[#2a6249] transition-colors">
-                          {topic.title}
+                          {getTopicDisplayTitle(topic)}
                         </h3>
 
-                        {topic.body && (
+                        {topic.title.trim() && topic.body && (
                           <p className="text-sm text-[#54655c] line-clamp-2 leading-relaxed">
                             {topic.body.replace(/[#>*_`[\]]/g, '')}
                           </p>
@@ -1107,6 +1261,107 @@ export function GroupPage() {
           </div>
         )}
       </div>
+
+      {/* Admin Edit Group Modal */}
+      {editGroupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#14221b]/45 sm:p-4 backdrop-blur-xs"
+          onClick={() => setEditGroupOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-scripture text-2xl font-semibold text-[#1b362b]">
+                Edit Study Group
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditGroupOpen(false)}
+                className="rounded-lg p-1.5 text-[#6b7b72] hover:bg-[#ece7dc] cursor-pointer"
+                aria-label="Close edit group modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveGroupDetails} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c6e64] mb-1.5">
+                  Group Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editGroupName}
+                  onChange={(e) => setEditGroupName(e.target.value)}
+                  className="w-full rounded-xl border border-[#dad3c4] bg-white px-3.5 py-2.5 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c6e64] mb-1.5">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={editGroupDesc}
+                  onChange={(e) => setEditGroupDesc(e.target.value)}
+                  className="w-full rounded-xl border border-[#dad3c4] bg-white px-3.5 py-2.5 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c6e64] mb-2">
+                  Banner Theme
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(Object.keys(GROUP_THEMES) as CoverTheme[]).map((key) => {
+                    const t = GROUP_THEMES[key];
+                    const selected = editGroupTheme === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setEditGroupTheme(key)}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                          selected
+                            ? 'border-[#275340] bg-[#e9f3ec] text-[#1b362b]'
+                            : 'border-[#e0d9ca] bg-white text-[#52635a] hover:bg-[#f4f1ea]'
+                        }`}
+                      >
+                        <span
+                          className="h-3.5 w-3.5 rounded-full shrink-0"
+                          style={{ backgroundColor: t.swatch }}
+                        />
+                        <span className="truncate">{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditGroupOpen(false)}
+                  className="rounded-xl px-4 py-2 text-sm font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingGroup}
+                  className="rounded-xl bg-[#275340] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 cursor-pointer"
+                >
+                  {savingGroup ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

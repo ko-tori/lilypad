@@ -1,4 +1,68 @@
-import type { CoverTheme } from '../types';
+import type { CoverTheme, TopicType } from '../types';
+
+export const TOPIC_TYPE_META: Record<
+  TopicType,
+  {
+    label: string;
+    shortLabel: string;
+    badgeClass: string;
+    placeholderTitle: string;
+    placeholderBody: string;
+    titleOptional: boolean;
+  }
+> = {
+  discussion: {
+    label: 'Bible Study Topic',
+    shortLabel: 'Study',
+    badgeClass: 'bg-[#e3efe7] text-[#1f4736]',
+    placeholderTitle: 'e.g. Week 3: The Word Became Flesh',
+    placeholderBody:
+      'Share background notes, observations, or open-ended questions for your group to reflect on...',
+    titleOptional: false,
+  },
+  sharing: {
+    label: 'Sharing',
+    shortLabel: 'Sharing',
+    badgeClass: 'bg-[#e6f0f5] text-[#1f4d61]',
+    placeholderTitle: 'Optional title (e.g. Something that encouraged me today)',
+    placeholderBody: 'Share a testimony, reflection, praise, or encouragement with the group...',
+    titleOptional: true,
+  },
+  question: {
+    label: 'Question',
+    shortLabel: 'Question',
+    badgeClass: 'bg-[#f4ecf7] text-[#573466]',
+    placeholderTitle: 'Optional title (e.g. Question about Romans 8)',
+    placeholderBody: 'Ask a Bible, faith, or life question for the group to discuss...',
+    titleOptional: true,
+  },
+  prayer: {
+    label: 'Prayer Request',
+    shortLabel: 'Prayer Request',
+    badgeClass: 'bg-[#fbeee9] text-[#7c3726]',
+    placeholderTitle: 'Optional title (e.g. Praying for peace this week)',
+    placeholderBody: 'Share what we can pray with you about...',
+    titleOptional: true,
+  },
+};
+
+export function getTopicDisplayTitle(topic: {
+  title: string;
+  body?: string;
+  topic_type?: TopicType;
+}): string {
+  if (topic.title && topic.title.trim()) return topic.title.trim();
+  const cleanBody = (topic.body || '')
+    .replace(/^#+\s*/gm, '')
+    .replace(/[*_`>-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleanBody) {
+    return cleanBody.length > 80 ? `${cleanBody.slice(0, 77)}...` : cleanBody;
+  }
+  const type = topic.topic_type || 'discussion';
+  return TOPIC_TYPE_META[type].label;
+}
 
 export const GROUP_THEMES: Record<
   CoverTheme,

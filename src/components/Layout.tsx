@@ -1,9 +1,21 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, User, X, Check, Moon, Sun } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LogOut,
+  User,
+  X,
+  Check,
+  Moon,
+  Sun,
+  Bell,
+  Home,
+  Download,
+  CheckCheck,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { getInitials } from '../lib/themes';
+import { useNotifications } from '../context/NotificationContext';
+import { formatRelativeTime, getInitials } from '../lib/themes';
 import { supabase } from '../lib/supabase';
 import { PondFrogBuddy } from './CuteFrogs';
 
@@ -45,11 +57,51 @@ export function Layout({
 }) {
   const { profile, signOut, refreshProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const {
+    notifications,
+    unreadCount,
+    permission,
+    canInstallPwa,
+    isStandalone,
+    isIosSafari,
+    requestBrowserPermission,
+    sendLocalNotification,
+    markAsRead,
+    markAllAsRead,
+    promptInstallPwa,
+  } = useNotifications();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Disappearing top nav on downward scroll
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 48) {
+        setHeaderHidden(false);
+      } else if (y > lastScrollY.current + 10) {
+        setHeaderHidden(true);
+      } else if (y < lastScrollY.current - 10) {
+        setHeaderHidden(false);
+      }
+      lastScrollY.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [avatarColor, setAvatarColor] = useState('#3d7a5e');
+  const [notifyEnabled, setNotifyEnabled] = useState(false);
+  const [notifyNewTopics, setNotifyNewTopics] = useState(true);
+  const [notifyReplies, setNotifyReplies] = useState(true);
+  const [notifyDailyStudy, setNotifyDailyStudy] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const openProfileModal = () => {
@@ -57,7 +109,27 @@ export function Layout({
     setDisplayName(profile.display_name);
     setBio(profile.bio || '');
     setAvatarColor(profile.avatar_color || '#3d7a5e');
+    setNotifyEnabled(Boolean(profile.notify_enabled));
+    setNotifyNewTopics(profile.notify_new_topics ?? true);
+    setNotifyReplies(profile.notify_replies ?? true);
+    setNotifyDailyStudy(profile.notify_daily_study ?? true);
+    setNotifOpen(false);
     setProfileOpen(true);
+  };
+
+  const handleToggleBrowserAlerts = async () => {
+    if (!notifyEnabled) {
+      if (permission === 'default') {
+        const res = await requestBrowserPermission();
+        if (res === 'granted') {
+          setNotifyEnabled(true);
+        }
+      } else if (permission === 'granted') {
+        setNotifyEnabled(true);
+      }
+    } else {
+      setNotifyEnabled(false);
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -70,6 +142,10 @@ export function Layout({
         display_name: displayName.trim(),
         bio: bio.trim(),
         avatar_color: avatarColor,
+        notify_enabled: notifyEnabled,
+        notify_new_topics: notifyNewTopics,
+        notify_replies: notifyReplies,
+        notify_daily_study: notifyDailyStudy,
       })
       .eq('id', profile.id);
     await refreshProfile();
@@ -82,14 +158,28 @@ export function Layout({
     navigate('/auth');
   };
 
+  const isHome = location.pathname === '/';
+
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f4ee] text-[#1d2b24]">
-      <header className="sticky top-0 z-30 border-b border-[#e5dfd2] bg-[#fbfaf7]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-[#275340] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
+
+      {/* Top Header — disappears smoothly when scrolling down */}
+      <header
+        className={`sticky top-0 z-30 border-b border-[#e5dfd2] bg-[#fbfaf7]/92 backdrop-blur-md transition-transform duration-250 ease-out ${
+          headerHidden ? '-translate-y-full' : 'translate-y-0'
+        }`}
+      >
+        <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <LilyPadLogo size={34} />
+            <LilyPadLogo size={32} />
             <div className="leading-tight">
-              <span className="font-scripture text-xl font-semibold tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors">
+              <span className="font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors">
                 LilyPad
               </span>
               <span className="hidden sm:block text-[11px] font-medium tracking-wide text-[#6b7b72]">
@@ -98,24 +188,61 @@ export function Layout({
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             {headerRight}
+
+            {canInstallPwa && (
+              <button
+                type="button"
+                onClick={() => void promptInstallPwa()}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#cde0d3] bg-[#edf6f0] px-3 py-1.5 text-xs font-semibold text-[#1f4736] hover:bg-[#dfeee4] transition-colors cursor-pointer"
+                title="Install LilyPad as an app"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Install</span>
+              </button>
+            )}
+
+            {/* Desktop notifications trigger (mobile uses bottom thumb nav) */}
+            {profile && (
+              <button
+                type="button"
+                onClick={() => setNotifOpen((v) => !v)}
+                className="relative hidden md:inline-flex rounded-lg p-2 text-[#5c6e64] hover:bg-[#ece7dc] hover:text-[#1d2b24] transition-colors cursor-pointer"
+                title="Notifications"
+                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+                aria-expanded={notifOpen}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c94a38] px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-lg p-2 text-[#5c6e64] hover:bg-[#ece7dc] hover:text-[#1d2b24] transition-colors cursor-pointer"
+              className="hidden md:inline-flex rounded-lg p-2 text-[#5c6e64] hover:bg-[#ece7dc] hover:text-[#1d2b24] transition-colors cursor-pointer"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Moonlit Pond Dark Mode'}
               aria-label="Toggle dark mode"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-[#f5d27a]" /> : <Moon className="h-4 w-4" />}
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-[#f5d27a]" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </button>
+
             {profile && (
-              <div className="flex items-center gap-2 pl-2 border-l border-[#e5dfd2]">
+              <div className="hidden md:flex items-center gap-2 pl-2 border-l border-[#e5dfd2]">
                 <button
                   type="button"
                   onClick={openProfileModal}
                   className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-medium text-[#24372e] hover:bg-[#ece7dc] transition-colors cursor-pointer"
-                  title="Edit profile"
+                  title="Edit profile & notification settings"
                 >
                   <span
                     className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white shadow-xs"
@@ -123,9 +250,7 @@ export function Layout({
                   >
                     {getInitials(profile.display_name)}
                   </span>
-                  <span className="hidden sm:inline max-w-[130px] truncate">
-                    {profile.display_name}
-                  </span>
+                  <span className="max-w-[130px] truncate">{profile.display_name}</span>
                 </button>
                 <button
                   type="button"
@@ -142,29 +267,211 @@ export function Layout({
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-7 sm:px-6">{children}</main>
+      <main
+        id="main-content"
+        className="flex-1 mx-auto w-full max-w-6xl px-3.5 py-5 sm:px-6 sm:py-7 pb-24 md:pb-8"
+      >
+        {children}
+      </main>
 
-      <footer className="border-t border-[#e8e2d5] py-5 text-center text-xs text-[#7a877f]">
+      <footer className="hidden md:block border-t border-[#e8e2d5] py-5 text-center text-xs text-[#7a877f]">
         <div className="inline-flex items-center gap-2.5">
           <PondFrogBuddy size={34} />
           <span>LilyPad · Gather around Scripture at your own pace</span>
         </div>
       </footer>
 
+      {/* Mobile Bottom Thumb Navigation Bar */}
+      {profile && (
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#e2dcd0] bg-[#fbfaf7]/96 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-4 h-15">
+            <Link
+              to="/"
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                isHome ? 'text-[#275340] font-semibold' : 'text-[#64756c]'
+              }`}
+              aria-current={isHome ? 'page' : undefined}
+            >
+              <Home className="h-5 w-5" />
+              <span>Groups</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setNotifOpen((v) => !v)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                notifOpen ? 'text-[#275340] font-semibold' : 'text-[#64756c]'
+              }`}
+              aria-label={`Alerts${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+            >
+              <span className="relative">
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c94a38] px-1 text-[9px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </span>
+              <span>Alerts</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#64756c] cursor-pointer"
+              aria-label="Toggle dark mode"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-5 w-5 text-[#f5d27a]" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+              <span>{theme === 'dark' ? 'Light' : 'Moonlit'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openProfileModal}
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                profileOpen ? 'text-[#275340] font-semibold' : 'text-[#64756c]'
+              }`}
+            >
+              <span
+                className="flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white"
+                style={{ backgroundColor: profile.avatar_color || '#3d7a5e' }}
+              >
+                {getInitials(profile.display_name)}
+              </span>
+              <span>Profile</span>
+            </button>
+          </div>
+        </nav>
+      )}
+
+      {/* Notifications Drawer / Modal */}
+      {notifOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-start sm:justify-end bg-[#14221b]/40 sm:p-4 sm:pt-16 backdrop-blur-xs"
+          onClick={() => setNotifOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md max-h-[78vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#e6e0d3] px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-[#316950]" />
+                <h2 className="font-scripture text-lg font-semibold text-[#1b362b]">
+                  Notifications
+                </h2>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-[#e3efe7] px-2 py-0.5 text-[11px] font-bold text-[#1f4736]">
+                    {unreadCount} new
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void markAllAsRead()}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#2c664b] hover:bg-[#e3efe7] cursor-pointer"
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" />
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(false)}
+                  className="rounded-lg p-1.5 text-[#6b7b72] hover:bg-[#ece7dc] cursor-pointer"
+                  aria-label="Close notifications"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-[#ece7dc]">
+              {notifications.length === 0 ? (
+                <div className="px-6 py-12 text-center text-sm text-[#64756c]">
+                  You&apos;re all caught up! New posts and replies from your groups will appear here.
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      void markAsRead(n.id);
+                      setNotifOpen(false);
+                      navigate(
+                        n.topic_id
+                          ? `/groups/${n.group_id}/topics/${n.topic_id}`
+                          : `/groups/${n.group_id}`
+                      );
+                    }}
+                    className={`w-full text-left px-5 py-3.5 transition-colors hover:bg-white cursor-pointer ${
+                      n.is_read ? 'opacity-75' : 'bg-[#f2f8f4]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#1b362b] leading-snug">
+                        {!n.is_read && (
+                          <span className="inline-block h-2 w-2 rounded-full bg-[#275340] mr-1.5 align-middle" />
+                        )}
+                        {n.title}
+                      </p>
+                      <span className="shrink-0 text-[11px] text-[#7a877f]">
+                        {formatRelativeTime(n.created_at)}
+                      </span>
+                    </div>
+                    {n.body && (
+                      <p className="mt-1 text-xs text-[#54655c] line-clamp-2">{n.body}</p>
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="border-t border-[#e6e0d3] px-5 py-2.5 flex justify-end bg-white/60">
+              <button
+                type="button"
+                onClick={openProfileModal}
+                className="text-xs font-semibold text-[#2c664b] hover:underline cursor-pointer"
+              >
+                Notification Preferences →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Profile & Notification Settings Modal */}
       {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14221b]/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 shadow-xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#14221b]/45 sm:p-4 backdrop-blur-xs"
+          onClick={() => setProfileOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <User className="h-5 w-5 text-[#316950]" />
                 <h2 className="font-scripture text-xl font-semibold text-[#1b362b]">
-                  Your Profile
+                  Profile &amp; Settings
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setProfileOpen(false)}
                 className="rounded-lg p-1.5 text-[#6b7b72] hover:bg-[#ece7dc] cursor-pointer"
+                aria-label="Close profile settings"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -216,21 +523,128 @@ export function Layout({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              {/* Notification Options */}
+              <div className="rounded-2xl border border-[#e3ddd0] bg-white p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-[#316950]" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#1b362b]">
+                      Notifications
+                    </span>
+                  </div>
+                  {permission === 'denied' && (
+                    <span className="text-[11px] font-medium text-[#99322a]">
+                      Blocked in browser
+                    </span>
+                  )}
+                </div>
+
+                <label className="flex items-center justify-between gap-3 text-sm cursor-pointer">
+                  <span className="text-[#2c3d34]">Device / PWA alerts</span>
+                  <input
+                    type="checkbox"
+                    checked={notifyEnabled && permission === 'granted'}
+                    disabled={permission === 'denied' || permission === 'unsupported'}
+                    onChange={() => void handleToggleBrowserAlerts()}
+                    className="h-4 w-4 accent-[#275340] rounded cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-3 text-sm cursor-pointer">
+                  <span className="text-[#42534a]">New posts in my groups</span>
+                  <input
+                    type="checkbox"
+                    checked={notifyNewTopics}
+                    onChange={(e) => setNotifyNewTopics(e.target.checked)}
+                    className="h-4 w-4 accent-[#275340] rounded cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-3 text-sm cursor-pointer">
+                  <span className="text-[#42534a]">Replies to my posts &amp; reflections</span>
+                  <input
+                    type="checkbox"
+                    checked={notifyReplies}
+                    onChange={(e) => setNotifyReplies(e.target.checked)}
+                    className="h-4 w-4 accent-[#275340] rounded cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-3 text-sm cursor-pointer">
+                  <span className="text-[#42534a]">Daily Study reminders</span>
+                  <input
+                    type="checkbox"
+                    checked={notifyDailyStudy}
+                    onChange={(e) => setNotifyDailyStudy(e.target.checked)}
+                    className="h-4 w-4 accent-[#275340] rounded cursor-pointer"
+                  />
+                </label>
+
+                {notifyEnabled && permission === 'granted' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void sendLocalNotification(
+                        'LilyPad Test Notification',
+                        'Notifications are active for your study groups!'
+                      )
+                    }
+                    className="text-xs font-semibold text-[#2c664b] hover:underline cursor-pointer"
+                  >
+                    Send test notification
+                  </button>
+                )}
+              </div>
+
+              {/* PWA Install Section */}
+              {!isStandalone && (canInstallPwa || isIosSafari) && (
+                <div className="rounded-2xl border border-[#cde0d3] bg-[#edf6f0] p-3.5 flex items-center justify-between gap-3">
+                  <div className="text-xs text-[#234a38]">
+                    <p className="font-semibold">Install LilyPad App</p>
+                    <p className="text-[11px] text-[#4b6055]">
+                      {canInstallPwa
+                        ? 'Add LilyPad to your home screen for full-screen mobile access.'
+                        : 'In Safari, tap Share → Add to Home Screen.'}
+                    </p>
+                  </div>
+                  {canInstallPwa && (
+                    <button
+                      type="button"
+                      onClick={() => void promptInstallPwa()}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#275340] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Install
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#ece7dc]">
                 <button
                   type="button"
-                  onClick={() => setProfileOpen(false)}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
                 >
-                  Cancel
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
                 </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-xl bg-[#275340] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 cursor-pointer"
-                >
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen(false)}
+                    className="rounded-xl px-4 py-2 text-sm font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-xl bg-[#275340] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 cursor-pointer"
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

@@ -18,8 +18,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { PondFrogBuddy, ReadingFrog } from '../components/CuteFrogs';
-import { GROUP_THEMES, formatRelativeTime } from '../lib/themes';
-import type { CoverTheme, PendingInvitation, StudyGroup } from '../types';
+import { GROUP_THEMES, formatRelativeTime, getTopicDisplayTitle } from '../lib/themes';
+import type { CoverTheme, PendingInvitation, StudyGroup, TopicType } from '../types';
 
 interface GroupSummary extends StudyGroup {
   member_count: number;
@@ -79,7 +79,7 @@ export function DashboardPage() {
       supabase.rpc('get_my_pending_invitations'),
       supabase
         .from('topics')
-        .select('id, group_id, title, updated_at, study_groups(name), topic_replies(count)')
+        .select('id, group_id, title, body, topic_type, updated_at, study_groups(name), topic_replies(count)')
         .order('updated_at', { ascending: false })
         .limit(8),
       user
@@ -88,7 +88,7 @@ export function DashboardPage() {
       user
         ? supabase
             .from('topic_bookmarks')
-            .select('id, topic_id, group_id, created_at, topics(title, passages), study_groups(name)')
+            .select('id, topic_id, group_id, created_at, topics(title, body, topic_type, passages), study_groups(name)')
             .eq('user_id', user.id)
             .order('created_at', { ascending: false })
             .limit(12)
@@ -131,7 +131,11 @@ export function DashboardPage() {
           id: t.id as string,
           group_id: t.group_id as string,
           group_name: sg?.name || 'Study Group',
-          title: t.title as string,
+          title: getTopicDisplayTitle({
+            title: (t.title as string) || '',
+            body: (t.body as string) || '',
+            topic_type: (t.topic_type as TopicType) || 'discussion',
+          }),
           updated_at: updatedAt,
           reply_count: rep?.[0]?.count ?? 0,
           is_unread: isUnread,
@@ -143,7 +147,12 @@ export function DashboardPage() {
     if (!bookmarksRes.error && bookmarksRes.data) {
       const bmItems: SavedBookmarkItem[] = bookmarksRes.data
         .map((b: Record<string, unknown>) => {
-          const t = b.topics as { title: string; passages?: Array<{ reference: string }> } | null;
+          const t = b.topics as {
+            title: string;
+            body?: string;
+            topic_type?: TopicType;
+            passages?: Array<{ reference: string }>;
+          } | null;
           const sg = b.study_groups as { name: string } | null;
           if (!t) return null;
           return {
@@ -151,7 +160,11 @@ export function DashboardPage() {
             topic_id: b.topic_id as string,
             group_id: b.group_id as string,
             group_name: sg?.name || 'Study Group',
-            topic_title: t.title,
+            topic_title: getTopicDisplayTitle({
+              title: t.title || '',
+              body: t.body || '',
+              topic_type: t.topic_type || 'discussion',
+            }),
             passage_ref: t.passages?.[0]?.reference,
             created_at: b.created_at as string,
           };
