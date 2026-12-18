@@ -11,6 +11,7 @@ import {
   Home,
   Download,
   CheckCheck,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -55,7 +56,7 @@ export function Layout({
   children: React.ReactNode;
   headerRight?: React.ReactNode;
 }) {
-  const { profile, signOut, refreshProfile } = useAuth();
+  const { profile, signOut, refreshProfile, updatePassword } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const {
     notifications,
@@ -103,6 +104,11 @@ export function Layout({
   const [notifyReplies, setNotifyReplies] = useState(true);
   const [notifyDailyStudy, setNotifyDailyStudy] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwFeedback, setPwFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [profileStats, setProfileStats] = useState<{
     posts: number;
     replies: number;
@@ -162,8 +168,34 @@ export function Layout({
     setNotifyReplies(profile.notify_replies ?? true);
     setNotifyDailyStudy(profile.notify_daily_study ?? true);
     setNotifOpen(false);
+    setPwOpen(false);
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setPwFeedback(null);
     setProfileOpen(true);
     void loadProfileStats(profile.id);
+  };
+
+  const handleChangePassword = async () => {
+    setPwFeedback(null);
+    if (newPassword.length < 6) {
+      setPwFeedback({ type: 'err', msg: 'Password must be at least 6 characters.' });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPwFeedback({ type: 'err', msg: 'Passwords do not match.' });
+      return;
+    }
+    setPwSaving(true);
+    const res = await updatePassword(newPassword);
+    setPwSaving(false);
+    if (res.error) {
+      setPwFeedback({ type: 'err', msg: res.error });
+    } else {
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPwFeedback({ type: 'ok', msg: 'Password updated successfully.' });
+    }
   };
 
   const handleToggleBrowserAlerts = async () => {
@@ -681,6 +713,68 @@ export function Layout({
                   >
                     Send test notification
                   </button>
+                )}
+              </div>
+
+              {/* Change Password (collapsible) */}
+              <div className="rounded-2xl border border-[#e3ddd0] bg-white p-3.5 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPwOpen((v) => !v);
+                    setPwFeedback(null);
+                  }}
+                  className="flex w-full items-center justify-between text-left cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1b362b]">
+                    <KeyRound className="h-4 w-4 text-[#316950]" />
+                    Change Password
+                  </span>
+                  <span className="text-xs font-medium text-[#316950]">
+                    {pwOpen ? 'Hide' : 'Update'}
+                  </span>
+                </button>
+
+                {pwOpen && (
+                  <div className="space-y-2.5 pt-1">
+                    {pwFeedback && (
+                      <div
+                        className={`rounded-xl px-3 py-2 text-xs ${
+                          pwFeedback.type === 'ok'
+                            ? 'bg-[#e3efe7] text-[#1f4736]'
+                            : 'bg-[#fdf2f1] text-[#99322a]'
+                        }`}
+                      >
+                        {pwFeedback.msg}
+                      </div>
+                    )}
+                    <input
+                      type="password"
+                      minLength={6}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password (min 6 characters)"
+                      className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                    />
+                    <input
+                      type="password"
+                      minLength={6}
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Confirm new password"
+                      className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-2 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={pwSaving || !newPassword || !confirmNewPassword}
+                        onClick={() => void handleChangePassword()}
+                        className="rounded-xl bg-[#275340] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 cursor-pointer"
+                      >
+                        {pwSaving ? 'Updating...' : 'Update Password'}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 

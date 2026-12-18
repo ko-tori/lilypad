@@ -6,23 +6,35 @@ import { LilyPadLogo } from '../components/Layout';
 import { PeekingFrog, ReadingFrog } from '../components/CuteFrogs';
 
 export function AuthPage() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, sendPasswordReset } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const nextPath = searchParams.get('next') || '/';
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+
+    if (mode === 'forgot') {
+      const res = await sendPasswordReset(email);
+      setSubmitting(false);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setResetSent(true);
+      }
+      return;
+    }
 
     if (mode === 'signin') {
       const res = await signIn(email, password);
@@ -119,7 +131,7 @@ export function AuthPage() {
             <PeekingFrog />
           </div>
           <div className="w-full rounded-3xl border border-[#e3ddd0] bg-[#fbfaf7] p-8 shadow-sm">
-          {confirmationSent ? (
+          {confirmationSent || resetSent ? (
             <div className="text-center space-y-4 py-4">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#e3efe7] text-[#275340]">
                 <CheckCircle2 className="h-6 w-6" />
@@ -128,13 +140,23 @@ export function AuthPage() {
                 Check your inbox
               </h2>
               <p className="text-sm text-[#53645b] leading-relaxed">
-                We sent a confirmation link to <strong>{email}</strong>. Once confirmed, sign in to
-                start studying with your group.
+                {resetSent ? (
+                  <>
+                    We sent a password reset link to <strong>{email}</strong>. Open the link in your
+                    email to choose a new password.
+                  </>
+                ) : (
+                  <>
+                    We sent a confirmation link to <strong>{email}</strong>. Once confirmed, sign in
+                    to start studying with your group.
+                  </>
+                )}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setConfirmationSent(false);
+                  setResetSent(false);
                   setMode('signin');
                 }}
                 className="mt-2 inline-flex items-center gap-2 rounded-xl bg-[#275340] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
@@ -146,45 +168,53 @@ export function AuthPage() {
             <>
               <div className="mb-6">
                 <h2 className="font-scripture text-2xl font-semibold text-[#1b362b]">
-                  {mode === 'signin' ? 'Welcome back' : 'Create your account'}
+                  {mode === 'signin'
+                    ? 'Welcome back'
+                    : mode === 'signup'
+                      ? 'Create your account'
+                      : 'Reset your password'}
                 </h2>
                 <p className="mt-1 text-sm text-[#5f7067]">
                   {mode === 'signin'
                     ? 'Sign in to rejoin your study groups.'
-                    : 'Join a group or start a new Bible study circle.'}
+                    : mode === 'signup'
+                      ? 'Join a group or start a new Bible study circle.'
+                      : 'Enter your email and we’ll send you a reset link.'}
                 </p>
               </div>
 
-              <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#ece7dc] p-1 text-sm font-medium">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signin');
-                    setError(null);
-                  }}
-                  className={`rounded-lg py-2 transition-all cursor-pointer ${
-                    mode === 'signin'
-                      ? 'bg-white text-[#1b362b] shadow-xs'
-                      : 'text-[#62736a] hover:text-[#1b362b]'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signup');
-                    setError(null);
-                  }}
-                  className={`rounded-lg py-2 transition-all cursor-pointer ${
-                    mode === 'signup'
-                      ? 'bg-white text-[#1b362b] shadow-xs'
-                      : 'text-[#62736a] hover:text-[#1b362b]'
-                  }`}
-                >
-                  Create Account
-                </button>
-              </div>
+              {mode !== 'forgot' && (
+                <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#ece7dc] p-1 text-sm font-medium">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin');
+                      setError(null);
+                    }}
+                    className={`rounded-lg py-2 transition-all cursor-pointer ${
+                      mode === 'signin'
+                        ? 'bg-white text-[#1b362b] shadow-xs'
+                        : 'text-[#62736a] hover:text-[#1b362b]'
+                    }`}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signup');
+                      setError(null);
+                    }}
+                    className={`rounded-lg py-2 transition-all cursor-pointer ${
+                      mode === 'signup'
+                        ? 'bg-white text-[#1b362b] shadow-xs'
+                        : 'text-[#62736a] hover:text-[#1b362b]'
+                    }`}
+                  >
+                    Create Account
+                  </button>
+                </div>
+              )}
 
               {error && (
                 <div className="mb-4 rounded-xl border border-[#e7c2be] bg-[#fdf2f1] px-4 py-3 text-sm text-[#99322a]">
@@ -223,20 +253,36 @@ export function AuthPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c6e64] mb-1.5">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="w-full rounded-xl border border-[#dad3c4] bg-white px-3.5 py-2.5 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20"
-                  />
-                </div>
+                {mode !== 'forgot' && (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
+                        Password
+                      </label>
+                      {mode === 'signin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode('forgot');
+                            setError(null);
+                          }}
+                          className="text-xs font-medium text-[#316950] hover:text-[#1b362b] hover:underline cursor-pointer"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="w-full rounded-xl border border-[#dad3c4] bg-white px-3.5 py-2.5 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20"
+                    />
+                  </div>
+                )}
 
                 <button
                   type="submit"
@@ -248,10 +294,25 @@ export function AuthPage() {
                       ? 'Please wait...'
                       : mode === 'signin'
                         ? 'Sign In'
-                        : 'Create Account'}
+                        : mode === 'signup'
+                          ? 'Create Account'
+                          : 'Send Reset Link'}
                   </span>
                   {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
+
+                {mode === 'forgot' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin');
+                      setError(null);
+                    }}
+                    className="w-full pt-1 text-center text-xs font-semibold text-[#5c6e64] hover:text-[#1b362b] cursor-pointer"
+                  >
+                    ← Back to Sign In
+                  </button>
+                )}
               </form>
             </>
           )}

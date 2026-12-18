@@ -5,13 +5,14 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { AuthPage } from './pages/AuthPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { GroupPage } from './pages/GroupPage';
 import { TopicPage } from './pages/TopicPage';
 import { JoinGroupPage } from './pages/JoinGroupPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isPasswordRecovery } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -23,6 +24,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (isPasswordRecovery) {
+    return <Navigate to="/reset-password" replace />;
+  }
+
   if (!user) {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/auth?next=${next}`} replace />;
@@ -32,13 +37,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function PublicOnlyAuthRoute() {
-  const { user, loading } = useAuth();
+  const { user, loading, isPasswordRecovery } = useAuth();
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f6f4ee] text-[#5c6e64]">
         <Loader2 className="h-6 w-6 animate-spin text-[#316950]" />
       </div>
     );
+  }
+  if (isPasswordRecovery) {
+    return <Navigate to="/reset-password" replace />;
   }
   if (user) {
     return <Navigate to="/" replace />;
@@ -54,6 +62,7 @@ export default function App() {
           <NotificationProvider>
             <Routes>
               <Route path="/auth" element={<PublicOnlyAuthRoute />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/join/:code" element={<JoinGroupPage />} />
               <Route
                 path="/"
