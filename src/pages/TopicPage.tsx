@@ -340,18 +340,22 @@ export function TopicPage() {
 
     if (groupRes.data) setGroup(groupRes.data as StudyGroup);
     if (topicRes.data) {
-      setTopic({
+      const loadedTopic = {
         ...(topicRes.data as unknown as Topic),
         author: (topicRes.data as Record<string, unknown>).author as Profile | undefined,
-      });
-      // Mark topic as read for unread indicator tracking
+      };
+      setTopic(loadedTopic);
+      // Mark topic as read for unread indicator tracking (must await PostgrestBuilder to execute)
       if (user) {
-        void supabase.from('topic_reads').upsert(
+        const readTs = new Date(
+          Math.max(Date.now(), new Date(loadedTopic.updated_at).getTime() + 1000)
+        ).toISOString();
+        await supabase.from('topic_reads').upsert(
           {
             user_id: user.id,
             topic_id: topicId,
             group_id: groupId,
-            last_read_at: new Date().toISOString(),
+            last_read_at: readTs,
           },
           { onConflict: 'user_id,topic_id' }
         );
@@ -587,6 +591,18 @@ export function TopicPage() {
       if (parentReplyId) {
         setReplyingToId(null);
       }
+      // Keep this topic marked as read after posting our own reflection
+      await supabase.from('topic_reads').upsert(
+        {
+          user_id: user.id,
+          topic_id: topic.id,
+          group_id: topic.group_id,
+          last_read_at: new Date(
+            Math.max(Date.now(), new Date(created.created_at).getTime() + 1000)
+          ).toISOString(),
+        },
+        { onConflict: 'user_id,topic_id' }
+      );
     }
   };
 
