@@ -288,6 +288,17 @@ export function Layout({
 
   const isHome = location.pathname === '/';
 
+  const hasProfileChanges = Boolean(
+    profile &&
+      (displayName.trim() !== (profile.display_name || '').trim() ||
+        bio.trim() !== (profile.bio || '').trim() ||
+        avatarColor !== (profile.avatar_color || '#3d7a5e') ||
+        notifyEnabled !== Boolean(profile.notify_enabled) ||
+        notifyNewTopics !== (profile.notify_new_topics ?? true) ||
+        notifyReplies !== (profile.notify_replies ?? true) ||
+        notifyDailyStudy !== (profile.notify_daily_study ?? true))
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f4ee] text-[#1d2b24] overflow-x-clip">
       <a
@@ -610,15 +621,15 @@ export function Layout({
           onClick={closeProfileModal}
         >
           <div
-            className={`w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 shadow-xl ${
+            className={`w-full sm:max-w-md max-h-[90vh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-xl ${
               profileClosing ? 'lp-sheet-out' : 'lp-sheet-in'
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="shrink-0 flex items-center justify-between border-b border-[#ece7dc] px-5 sm:px-6 py-3.5 sm:py-4">
               <div className="flex items-center gap-2">
                 <User className="h-5 w-5 text-[#316950]" />
-                <h2 className="font-scripture text-xl font-semibold text-[#1b362b]">
+                <h2 className="font-scripture text-xl font-semibold text-[#1b362b] leading-none pt-0.5">
                   Profile &amp; Settings
                 </h2>
               </div>
@@ -632,8 +643,10 @@ export function Layout({
               </button>
             </div>
 
-            {/* Profile Activity Stats */}
-            <div className="mb-4 rounded-2xl border border-[#e3ddd0] bg-white p-3.5 space-y-2.5">
+            <form onSubmit={handleSaveProfile} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
+                {/* Profile Activity Stats */}
+                <div className="rounded-2xl border border-[#e3ddd0] bg-white p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#5d6e65]">
                   Your Study Activity
@@ -671,7 +684,6 @@ export function Layout({
               </div>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#5d6e65] mb-1.5">
                   Display Name
@@ -913,11 +925,14 @@ export function Layout({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#ece7dc]">
+              </div>
+
+              {/* Sticky Save / Cancel Bar */}
+              <div className="shrink-0 flex items-center justify-between gap-2 border-t border-[#e6e0d3] bg-[#fbfaf7]/96 backdrop-blur-xs px-5 sm:px-6 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#99322a] hover:bg-[#fdf2f1] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
@@ -932,8 +947,8 @@ export function Layout({
                   </button>
                   <button
                     type="submit"
-                    disabled={saving}
-                    className="rounded-xl bg-[#275340] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 cursor-pointer"
+                    disabled={saving || !hasProfileChanges || !displayName.trim()}
+                    className="rounded-xl bg-[#275340] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-45 disabled:cursor-not-allowed transition-opacity cursor-pointer"
                   >
                     {saving ? 'Saving...' : 'Save'}
                   </button>
