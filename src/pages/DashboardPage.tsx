@@ -319,10 +319,10 @@ export function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3">
             <div>
-              <h1 className="font-scripture text-2xl sm:text-4xl font-semibold text-[#1b362b] leading-tight">
+              <h1 className="font-scripture text-[1.65rem] sm:text-4xl font-semibold text-[#1b362b] leading-tight">
                 Your Study Groups
               </h1>
-              <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-[#5c6e64]">
+              <p className="mt-0.5 sm:mt-1 text-[13px] sm:text-sm text-[#5c6e64]">
                 Choose a circle to read Scripture, open a new topic, or catch up on reflections.
               </p>
             </div>
@@ -378,12 +378,12 @@ export function DashboardPage() {
                   className="group flex flex-col min-w-0 overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#c6d9cd] hover:shadow-md"
                 >
                   <div className={`h-16 sm:h-24 bg-gradient-to-br ${theme.banner} p-3.5 sm:p-5 flex items-end`}>
-                    <h2 className="font-scripture text-lg sm:text-xl font-semibold text-white line-clamp-1">
+                    <h2 className="font-scripture text-xl font-semibold text-white line-clamp-1">
                       {group.name}
                     </h2>
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-5">
-                    <p className="text-xs sm:text-sm text-[#52635a] line-clamp-2 sm:min-h-[2.5rem]">
+                    <p className="text-[13.5px] sm:text-sm text-[#52635a] line-clamp-2 sm:min-h-[2.5rem]">
                       {group.description || 'An async Bible study circle on LilyPad.'}
                     </p>
                     <div className="mt-3 sm:mt-5 flex items-center justify-between border-t border-[#ece7dc] pt-2.5 sm:pt-3.5 text-xs text-[#687870]">

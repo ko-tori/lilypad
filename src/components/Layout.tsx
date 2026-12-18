@@ -262,7 +262,7 @@ export function Layout({
           headerHidden ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
-        <div className="mx-auto flex h-12 sm:h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 min-w-0">
+        <div className="mx-auto flex h-13 sm:h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 min-w-0">
           {mobileTitle ? (
             <>
               {/* Mobile contextual title in collapsible top nav */}
@@ -270,13 +270,13 @@ export function Layout({
                 {mobileBackTo && (
                   <Link
                     to={mobileBackTo}
-                    className="inline-flex h-8 w-8 -ml-1 shrink-0 items-center justify-center rounded-full text-[#316950] hover:bg-[#ece7dc] transition-colors"
+                    className="inline-flex h-9 w-9 -ml-1 shrink-0 items-center justify-center rounded-full text-[#316950] hover:bg-[#ece7dc] transition-colors"
                     aria-label="Back to all study groups"
                   >
-                    <ArrowLeft className="h-4.5 w-4.5" />
+                    <ArrowLeft className="h-5 w-5" />
                   </Link>
                 )}
-                <span className="font-scripture text-lg font-semibold leading-none tracking-tight text-[#1b362b] truncate pt-0.5">
+                <span className="font-scripture text-[1.18rem] font-semibold leading-none tracking-tight text-[#1b362b] truncate pt-0.5">
                   {mobileTitle}
                 </span>
               </div>
@@ -296,9 +296,9 @@ export function Layout({
             </>
           ) : (
             <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-              <LilyPadLogo size={28} />
+              <LilyPadLogo size={30} />
               <div className="flex flex-col justify-center">
-                <span className="font-scripture text-lg sm:text-xl font-semibold leading-none tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors pt-0.5 sm:pt-0">
+                <span className="font-scripture text-[1.18rem] sm:text-xl font-semibold leading-none tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors pt-0.5 sm:pt-0">
                   LilyPad
                 </span>
                 <span className="hidden sm:block text-[11px] font-medium leading-tight tracking-wide text-[#6b7b72] mt-0.5">
@@ -407,10 +407,10 @@ export function Layout({
           aria-label="Mobile navigation"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#e2dcd0] bg-[#fbfaf7]/96 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="grid grid-cols-3 h-13">
+          <div className="grid grid-cols-3 h-14">
             <Link
               to="/"
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+              className={`flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
                 isHome ? 'text-[#275340] font-semibold' : 'text-[#64756c]'
               }`}
               aria-current={isHome ? 'page' : undefined}
@@ -422,7 +422,7 @@ export function Layout({
             <button
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors cursor-pointer ${
                 notifOpen ? 'text-[#275340] font-semibold' : 'text-[#64756c]'
               }`}
               aria-label={`Alerts${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
@@ -430,7 +430,7 @@ export function Layout({
               <span className="relative">
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c94a38] px-1 text-[9px] font-bold text-white">
+                  <span className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c94a38] px-1 text-[10px] font-bold text-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -441,12 +441,12 @@ export function Layout({
             <button
               type="button"
               onClick={openProfileModal}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors cursor-pointer ${
                 profileOpen ? 'text-[#275340] font-semibold' : 'text-[#64756c]'
               }`}
             >
               <span
-                className="flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white"
+                className="flex h-5.5 w-5.5 items-center justify-center rounded-full text-[10px] font-bold text-white"
                 style={{ backgroundColor: profile.avatar_color || '#3d7a5e' }}
               >
                 {getInitials(profile.display_name)}

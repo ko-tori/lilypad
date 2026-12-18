@@ -88,6 +88,7 @@ export function GroupPage() {
   const [tab, setTab] = useState<'topics' | 'members'>('topics');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorType, setEditorType] = useState<TopicType>('sharing');
+  const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [fabMenuState, setFabMenuState] = useState<'closed' | 'open' | 'closing' | 'selecting'>(
     'closed'
@@ -471,6 +472,14 @@ export function GroupPage() {
   };
 
   useEffect(() => {
+    if (!editorOpen) return;
+    const raf = requestAnimationFrame(() => {
+      editorContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [editorOpen, editorType]);
+
+  useEffect(() => {
     return () => {
       if (fabTimerRef.current) window.clearTimeout(fabTimerRef.current);
     };
@@ -811,15 +820,15 @@ export function GroupPage() {
             <button
               type="button"
               onClick={() => setTab('topics')}
-              className={`inline-flex items-center gap-1.5 sm:gap-2 border-b-2 pb-2 sm:pb-3 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 border-b-2 pb-2.5 sm:pb-3 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer ${
                 tab === 'topics'
                   ? 'border-[#275340] text-[#1b362b]'
                   : 'border-transparent text-[#6b7b72] hover:text-[#1b362b]'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <BookOpen className="h-4 w-4" />
               Discussion Topics
-              <span className="rounded-full bg-[#ece7dc] px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs text-[#4b5c53]">
+              <span className="rounded-full bg-[#ece7dc] px-2 py-0.5 text-xs text-[#4b5c53]">
                 {topics.length}
               </span>
             </button>
@@ -829,15 +838,15 @@ export function GroupPage() {
                 setTab('members');
                 setEditorOpen(false);
               }}
-              className={`inline-flex items-center gap-1.5 sm:gap-2 border-b-2 pb-2 sm:pb-3 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 border-b-2 pb-2.5 sm:pb-3 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer ${
                 tab === 'members'
                   ? 'border-[#275340] text-[#1b362b]'
                   : 'border-transparent text-[#6b7b72] hover:text-[#1b362b]'
               }`}
             >
-              <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Settings className="h-4 w-4" />
               Group Settings
-              <span className="rounded-full bg-[#ece7dc] px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs text-[#4b5c53]">
+              <span className="rounded-full bg-[#ece7dc] px-2 py-0.5 text-xs text-[#4b5c53]">
                 {members.length}
               </span>
             </button>
@@ -861,19 +870,21 @@ export function GroupPage() {
             )}
 
             {editorOpen && (
-              <TopicEditor
-                groupId={group.id}
-                availableTags={groupTags}
-                initialTopicType={editorType}
-                onTagCreated={(tag) =>
-                  setGroupTags((prev) =>
-                    [...prev, tag].sort((a, b) => a.name.localeCompare(b.name))
-                  )
-                }
-                onSave={handleCreateTopic}
-                onCancel={() => setEditorOpen(false)}
-                saving={savingTopic}
-              />
+              <div ref={editorContainerRef} className="scroll-mt-16 sm:scroll-mt-20">
+                <TopicEditor
+                  groupId={group.id}
+                  availableTags={groupTags}
+                  initialTopicType={editorType}
+                  onTagCreated={(tag) =>
+                    setGroupTags((prev) =>
+                      [...prev, tag].sort((a, b) => a.name.localeCompare(b.name))
+                    )
+                  }
+                  onSave={handleCreateTopic}
+                  onCancel={() => setEditorOpen(false)}
+                  saving={savingTopic}
+                />
+              </div>
             )}
 
             {regularTopics.length === 0 && !editorOpen && !todaysDailyTopic ? (
@@ -913,7 +924,7 @@ export function GroupPage() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search topics or passages..."
-                        className="w-full rounded-xl border border-[#dad3c4] bg-white pl-8 pr-7 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                        className="w-full rounded-xl border border-[#dad3c4] bg-white pl-8 pr-7 py-2 text-[13px] sm:text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
                       />
                       {searchQuery && (
                         <button
@@ -930,7 +941,7 @@ export function GroupPage() {
                     <button
                       type="button"
                       onClick={() => setOnlyBookmarked((v) => !v)}
-                      className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer ${
                         onlyBookmarked
                           ? 'border-[#275340] bg-[#e3efe7] text-[#1b362b]'
                           : 'border-[#dad3c4] bg-white text-[#54655c] hover:bg-[#f2efe8]'
@@ -1351,17 +1362,17 @@ export function GroupPage() {
                           )}
                         </div>
 
-                        <h3 className="font-scripture text-lg sm:text-2xl font-semibold text-[#1b362b] group-hover:text-[#2a6249] transition-colors leading-snug">
+                        <h3 className="font-scripture text-[1.22rem] sm:text-2xl font-semibold text-[#1b362b] group-hover:text-[#2a6249] transition-colors leading-snug">
                           {getTopicDisplayTitle(topic)}
                         </h3>
 
                         {topic.title.trim() && topic.body && (
-                          <p className="text-xs sm:text-sm text-[#54655c] line-clamp-2 leading-relaxed">
+                          <p className="text-[13.5px] sm:text-sm text-[#54655c] line-clamp-2 leading-relaxed">
                             {topic.body.replace(/[#>*_`[\]]/g, '')}
                           </p>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 pt-0.5 sm:pt-1 text-[11px] sm:text-xs text-[#6c7c73]">
+                        <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-0.5 sm:pt-1 text-xs text-[#6c7c73]">
                           {topic.author && (
                             <span className="inline-flex items-center gap-1.5 font-medium text-[#3b4d44]">
                               <span
@@ -1806,7 +1817,7 @@ export function GroupPage() {
               />
               <div
                 role="menu"
-                className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7.35rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2.5 pointer-events-none"
+                className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7.85rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2.5 pointer-events-none"
               >
                 {(
                   [
@@ -1870,12 +1881,12 @@ export function GroupPage() {
                       role="menuitem"
                       onClick={() => selectMobileFabOption(item.type)}
                       style={{ animationDelay: animDelay }}
-                      className={`${animClass} pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-[#dfd8c8] bg-[#fbfaf7] pl-2.5 pr-4 py-2 text-sm font-semibold text-[#1b362b] shadow-lg shadow-[#14221b]/18 active:scale-95 transition-colors cursor-pointer whitespace-nowrap`}
+                      className={`${animClass} pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-[#dfd8c8] bg-[#fbfaf7] pl-3 pr-4.5 py-2.5 text-[15px] font-semibold text-[#1b362b] shadow-lg shadow-[#14221b]/18 active:scale-95 transition-colors cursor-pointer whitespace-nowrap`}
                     >
                       <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-full ${item.iconBg} ${item.iconColor}`}
+                        className={`flex h-7.5 w-7.5 items-center justify-center rounded-full ${item.iconBg} ${item.iconColor}`}
                       >
-                        <Icon className="h-3.5 w-3.5" />
+                        <Icon className="h-4 w-4" />
                       </span>
                       <span>{item.label}</span>
                     </button>
@@ -1891,16 +1902,16 @@ export function GroupPage() {
             aria-expanded={fabMenuState === 'open'}
             aria-haspopup="menu"
             aria-label={fabMenuState === 'open' ? 'Close new post menu' : 'Create new post'}
-            className="lp-mobile-fab fixed left-1/2 -translate-x-1/2 bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-50 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#275340] px-5 text-sm font-semibold text-white shadow-lg shadow-[#1b362b]/30 ring-4 ring-[#f6f4ee] active:scale-95 transition-all cursor-pointer"
+            className="lp-mobile-fab fixed left-1/2 -translate-x-1/2 bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-50 inline-flex h-12 items-center justify-center gap-1.5 rounded-full bg-[#275340] px-5.5 text-[15px] font-semibold text-white shadow-lg shadow-[#1b362b]/30 ring-4 ring-[#f6f4ee] active:scale-95 transition-all cursor-pointer"
           >
             {fabMenuState === 'open' ? (
               <>
-                <X className="h-4.5 w-4.5" />
+                <X className="h-5 w-5" />
                 <span>Close</span>
               </>
             ) : (
               <>
-                <Plus className="h-4.5 w-4.5" />
+                <Plus className="h-5 w-5" />
                 <span>New</span>
               </>
             )}
