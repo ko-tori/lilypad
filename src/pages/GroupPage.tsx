@@ -22,6 +22,7 @@ import {
   Search,
   Bookmark,
   X,
+  Tag,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -40,6 +41,7 @@ import type {
   GroupDailyStreaks,
   GroupInvitation,
   GroupMember,
+  GroupTag,
   Profile,
   StudyGroup,
   Topic,
@@ -57,12 +59,15 @@ export function GroupPage() {
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [readMap, setReadMap] = useState<Record<string, string>>({});
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
+  const [groupTags, setGroupTags] = useState<GroupTag[]>([]);
+  const [topicTagsMap, setTopicTagsMap] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  // Search, Book Index & Bookmark filter
+  // Search, Book Index, Tag & Bookmark filter
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBookFilter, setSelectedBookFilter] = useState<string>('');
+  const [selectedTagFilter, setSelectedTagFilter] = useState<string>('');
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
 
   const todayIso = getLocalDateIso();
@@ -91,45 +96,63 @@ export function GroupPage() {
       p_today: today,
     });
 
-    const [groupRes, topicsRes, membersRes, invRes, streaksRes, readsRes, bookmarksRes] =
-      await Promise.all([
-        supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
-        supabase
-          .from('topics')
-          .select('*, author:profiles!topics_author_id_fkey(*), topic_replies(count)')
-          .eq('group_id', groupId)
-          .order('is_pinned', { ascending: false })
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('group_members')
-          .select('*, profile:profiles!group_members_user_id_fkey(*)')
-          .eq('group_id', groupId)
-          .order('joined_at', { ascending: true }),
-        supabase
-          .from('group_invitations')
-          .select('*')
-          .eq('group_id', groupId)
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false }),
-        supabase.rpc('get_group_daily_streaks', {
-          p_group_id: groupId,
-          p_today: today,
-        }),
-        user
-          ? supabase
-              .from('topic_reads')
-              .select('topic_id, last_read_at')
-              .eq('group_id', groupId)
-              .eq('user_id', user.id)
-          : Promise.resolve({ data: null, error: null }),
-        user
-          ? supabase
-              .from('topic_bookmarks')
-              .select('topic_id')
-              .eq('group_id', groupId)
-              .eq('user_id', user.id)
-          : Promise.resolve({ data: null, error: null }),
-      ]);
+    const [
+      groupRes,
+      topicsRes,
+      membersRes,
+      invRes,
+      streaksRes,
+      readsRes,
+      bookmarksRes,
+      tagsRes,
+      topicTagsRes,
+    ] = await Promise.all([
+      supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
+      supabase
+        .from('topics')
+        .select('*, author:profiles!topics_author_id_fkey(*), topic_replies(count)')
+        .eq('group_id', groupId)
+        .order('is_pinned', { ascending: false })
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('group_members')
+        .select('*, profile:profiles!group_members_user_id_fkey(*)')
+        .eq('group_id', groupId)
+        .order('joined_at', { ascending: true }),
+      supabase
+        .from('group_invitations')
+        .select('*')
+        .eq('group_id', groupId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
+      supabase.rpc('get_group_daily_streaks', {
+        p_group_id: groupId,
+        p_today: today,
+      }),
+      user
+        ? supabase
+            .from('topic_reads')
+            .select('topic_id, last_read_at')
+            .eq('group_id', groupId)
+            .eq('user_id', user.id)
+        : Promise.resolve({ data: null, error: null }),
+      user
+        ? supabase
+            .from('topic_bookmarks')
+            .select('topic_id')
+            .eq('group_id', groupId)
+            .eq('user_id', user.id)
+        : Promise.resolve({ data: null, error: null }),
+      supabase
+        .from('group_tags')
+        .select('*')
+        .eq('group_id', groupId)
+        .order('name', { ascending: true }),
+      supabase
+        .from('topic_tags')
+        .select('topic_id, tag_id')
+        .eq('group_id', groupId),
+    ]);
 
     if (groupRes.error || !groupRes.data) {
       setNotFound(true);
@@ -175,6 +198,19 @@ export function GroupPage() {
       setBookmarkedIds(
         new Set((bookmarksRes.data as Array<{ topic_id: string }>).map((b) => b.topic_id))
       );
+    }
+
+    if (!tagsRes.error && tagsRes.data) {
+      setGroupTags(tagsRes.data as GroupTag[]);
+    }
+
+    if (!topicTagsRes.error && topicTagsRes.data) {
+      const nextMap: Record<string, string[]> = {};
+      for (const row of topicTagsRes.data as Array<{ topic_id: string; tag_id: string }>) {
+        if (!nextMap[row.topic_id]) nextMap[row.topic_id] = [];
+        nextMap[row.topic_id].push(row.tag_id);
+      }
+      setTopicTagsMap(nextMap);
     }
 
     setLoading(false);
@@ -267,10 +303,22 @@ export function GroupPage() {
       .select('id')
       .single();
 
-    setSavingTopic(false);
     if (error || !data) {
+      setSavingTopic(false);
       throw new Error(error?.message || 'Could not publish topic.');
     }
+
+    if (payload.tagIds.length > 0) {
+      await supabase.from('topic_tags').insert(
+        payload.tagIds.map((tagId) => ({
+          topic_id: data.id,
+          tag_id: tagId,
+          group_id: group.id,
+        }))
+      );
+    }
+
+    setSavingTopic(false);
     setEditorOpen(false);
     navigate(`/groups/${group.id}/topics/${data.id}`);
   };
@@ -404,11 +452,19 @@ export function GroupPage() {
     );
   }
 
+  const tagById = useMemo(() => {
+    const map = new Map<string, GroupTag>();
+    for (const t of groupTags) map.set(t.id, t);
+    return map;
+  }, [groupTags]);
+
   const theme = GROUP_THEMES[group.cover_theme] || GROUP_THEMES.sage;
   const todaysDailyTopic = topics.find((t) => t.daily_date === todayIso) || null;
   const regularTopics = topics.filter((t) => t.id !== todaysDailyTopic?.id);
   const filteredTopics = regularTopics.filter((t) => {
     if (onlyBookmarked && !bookmarkedIds.has(t.id)) return false;
+    const tTagIds = topicTagsMap[t.id] || [];
+    if (selectedTagFilter && !tTagIds.includes(selectedTagFilter)) return false;
     if (selectedBookFilter) {
       const hasBook = (t.passages || []).some((p) => p.book === selectedBookFilter);
       if (!hasBook) return false;
@@ -422,7 +478,8 @@ export function GroupPage() {
           p.reference.toLowerCase().includes(q) ||
           (p.book || '').toLowerCase().includes(q)
       );
-      if (!inTitle && !inBody && !inPassages) return false;
+      const inTags = tTagIds.some((id) => tagById.get(id)?.name.toLowerCase().includes(q));
+      if (!inTitle && !inBody && !inPassages && !inTags) return false;
     }
     return true;
   });
@@ -554,6 +611,13 @@ export function GroupPage() {
 
             {editorOpen && (
               <TopicEditor
+                groupId={group.id}
+                availableTags={groupTags}
+                onTagCreated={(tag) =>
+                  setGroupTags((prev) =>
+                    [...prev, tag].sort((a, b) => a.name.localeCompare(b.name))
+                  )
+                }
                 onSave={handleCreateTopic}
                 onCancel={() => setEditorOpen(false)}
                 saving={savingTopic}
@@ -625,6 +689,55 @@ export function GroupPage() {
                   </div>
                 </div>
 
+                {/* Group Tag Filter Pills */}
+                {groupTags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64756c] mr-1">
+                      <Tag className="h-3 w-3" />
+                      Tags:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTagFilter('')}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        !selectedTagFilter
+                          ? 'bg-[#275340] text-white'
+                          : 'bg-[#ece7dc] text-[#4b5c53] hover:bg-[#e1dacb]'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {groupTags.map((tag) => {
+                      const active = selectedTagFilter === tag.id;
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedTagFilter((prev) => (prev === tag.id ? '' : tag.id))
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'text-white'
+                              : 'border-[#ddd6c7] bg-white text-[#3f5248] hover:bg-[#f2efe8]'
+                          }`}
+                          style={
+                            active
+                              ? { backgroundColor: tag.color, borderColor: tag.color }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: active ? '#ffffff' : tag.color }}
+                          />
+                          {tag.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {/* Bible Book Index Pills */}
                 {bookIndex.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -693,6 +806,20 @@ export function GroupPage() {
                                     Pinned
                                   </span>
                                 )}
+                                {(topicTagsMap[topic.id] || []).map((tid) => {
+                                  const tag = tagById.get(tid);
+                                  if (!tag) return null;
+                                  return (
+                                    <span
+                                      key={tag.id}
+                                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                                      style={{ backgroundColor: tag.color }}
+                                    >
+                                      <Tag className="h-2.5 w-2.5" />
+                                      {tag.name}
+                                    </span>
+                                  );
+                                })}
                           {topic.passages?.slice(0, 3).map((p) => (
                             <span
                               key={p.id}

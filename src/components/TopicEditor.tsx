@@ -15,11 +15,14 @@ import {
   Edit3,
   X,
   AlertTriangle,
+  Tag,
+  Check,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 import { MarkdownContent } from '../lib/markdown';
 import { inferMediaType, normalizeUrl, uploadTopicMediaFile } from '../lib/media';
-import type { LinkAttachment, MediaAttachment, PassageAttachment, Topic } from '../types';
+import type { GroupTag, LinkAttachment, MediaAttachment, PassageAttachment, Topic } from '../types';
 import { PassageCard } from './PassageCard';
 import {
   PassageSelectorWidget,
@@ -33,14 +36,33 @@ export interface TopicEditorPayload {
   passages: PassageAttachment[];
   media: MediaAttachment[];
   links: LinkAttachment[];
+  tagIds: string[];
 }
 
+const TAG_COLORS = [
+  '#316950',
+  '#2f636e',
+  '#916738',
+  '#6d4563',
+  '#455675',
+  '#536c41',
+  '#9b4f3d',
+];
+
 export function TopicEditor({
+  groupId,
+  availableTags,
+  initialTagIds = [],
+  onTagCreated,
   initialTopic,
   onSave,
   onCancel,
   saving,
 }: {
+  groupId: string;
+  availableTags: GroupTag[];
+  initialTagIds?: string[];
+  onTagCreated?: (tag: GroupTag) => void;
   initialTopic?: Topic | null;
   onSave: (payload: TopicEditorPayload) => Promise<void>;
   onCancel: () => void;
@@ -56,6 +78,12 @@ export function TopicEditor({
   const [passages, setPassages] = useState<PassageAttachment[]>(initialTopic?.passages || []);
   const [media, setMedia] = useState<MediaAttachment[]>(initialTopic?.media || []);
   const [links, setLinks] = useState<LinkAttachment[]>(initialTopic?.links || []);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(initialTagIds);
+  const [localTags, setLocalTags] = useState<GroupTag[]>(availableTags);
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagColor, setNewTagColor] = useState(TAG_COLORS[0]);
+  const [creatingTag, setCreatingTag] = useState(false);
+  const [tagError, setTagError] = useState<string | null>(null);
 
   // Media URL form
   const [mediaUrl, setMediaUrl] = useState('');
@@ -169,6 +197,52 @@ export function TopicEditor({
     setLinkDesc('');
   };
 
+  const toggleTag = (tagId: string) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]
+    );
+  };
+
+  const handleCreateTag = async () => {
+    const trimmed = newTagName.trim().replace(/^#+/, '');
+    if (!trimmed || !user) return;
+    setTagError(null);
+
+    // If a tag with this name already exists in this group, just select it
+    const existing = localTags.find((t) => t.name.toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      if (!selectedTagIds.includes(existing.id)) {
+        setSelectedTagIds((prev) => [...prev, existing.id]);
+      }
+      setNewTagName('');
+      return;
+    }
+
+    setCreatingTag(true);
+    const { data, error } = await supabase
+      .from('group_tags')
+      .insert({
+        group_id: groupId,
+        name: trimmed,
+        color: newTagColor,
+        created_by: user.id,
+      })
+      .select('*')
+      .single();
+
+    setCreatingTag(false);
+    if (error || !data) {
+      setTagError(error?.message || 'Could not create tag.');
+      return;
+    }
+
+    const created = data as GroupTag;
+    setLocalTags((prev) => [...prev, created]);
+    setSelectedTagIds((prev) => [...prev, created.id]);
+    onTagCreated?.(created);
+    setNewTagName('');
+  };
+
   const saveTopic = async (overridePassages?: PassageAttachment[]) => {
     setSubmitError(null);
     setConfirmUnattached(false);
@@ -179,6 +253,7 @@ export function TopicEditor({
         passages: overridePassages ?? passages,
         media,
         links,
+        tagIds: selectedTagIds,
       });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not save topic.');
@@ -244,6 +319,101 @@ export function TopicEditor({
             className="w-full rounded-2xl border border-[#dad3c4] bg-white px-4 py-3 font-scripture text-xl font-medium text-[#1b362b] placeholder:text-[#9aa79f] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20"
           />
         </div>
+
+        {/* 1b. Per-Group Tags */}
+        <section className="rounded-2xl border border-[#ded8c9] bg-white p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#edf4ef] text-[#275340]">
+                <Tag className="h-4 w-4" />
+              </span>
+              <div>
+                <span className="text-sm font-semibold text-[#1b362b]">Group Tags</span>
+                <span className="ml-2 text-[11px] text-[#6b7b72]">
+                  Saved only for this study group
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {localTags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {localTags.map((tag) => {
+                const active = selectedTagIds.includes(tag.id);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => toggleTag(tag.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                      active
+                        ? 'text-white shadow-2xs'
+                        : 'border-[#ddd6c7] bg-[#fbfaf7] text-[#3f5248] hover:bg-[#f1ede4]'
+                    }`}
+                    style={
+                      active
+                        ? { backgroundColor: tag.color, borderColor: tag.color }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: active ? '#ffffff' : tag.color }}
+                    />
+                    <span>{tag.name}</span>
+                    {active && <Check className="h-3 w-3" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <input
+              type="text"
+              value={newTagName}
+              onChange={(e) => setNewTagName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleCreateTag();
+                }
+              }}
+              placeholder="New group tag (e.g. Sermon Notes, Prayer, Q&A)..."
+              maxLength={32}
+              className="flex-1 min-w-[180px] rounded-xl border border-[#dad3c4] bg-[#fbfaf7] px-3 py-1.5 text-xs text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+            />
+            <div className="flex items-center gap-1">
+              {TAG_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setNewTagColor(c)}
+                  className={`h-5 w-5 rounded-full transition-transform cursor-pointer ${
+                    newTagColor === c ? 'scale-115 ring-2 ring-offset-1 ring-[#275340]' : 'opacity-75 hover:opacity-100'
+                  }`}
+                  style={{ backgroundColor: c }}
+                  title="Tag color"
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={creatingTag || !newTagName.trim()}
+              onClick={() => void handleCreateTag()}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#d6cfc0] bg-[#fbfaf7] px-3 py-1.5 text-xs font-semibold text-[#234a38] hover:bg-[#eef4f0] disabled:opacity-50 cursor-pointer"
+            >
+              {creatingTag ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Plus className="h-3.5 w-3.5" />
+              )}
+              Add Tag
+            </button>
+          </div>
+
+          {tagError && <p className="text-xs text-[#99322a]">{tagError}</p>}
+        </section>
 
         {/* 2. Scripture Passage Selector */}
         <section className="space-y-3">

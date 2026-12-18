@@ -15,6 +15,7 @@ import {
   X,
   Sun,
   Bookmark,
+  Tag,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +31,7 @@ import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor'
 import { MarkdownContent } from '../lib/markdown';
 import { formatCalendarDate, formatRelativeTime, getInitials, getLocalDateIso } from '../lib/themes';
 import type {
+  GroupTag,
   PassageAttachment,
   Profile,
   ReactionType,
@@ -267,6 +269,8 @@ export function TopicPage() {
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [quotedVerseText, setQuotedVerseText] = useState<string | null>(null);
+  const [groupTags, setGroupTags] = useState<GroupTag[]>([]);
+  const [topicTagIds, setTopicTagIds] = useState<string[]>([]);
 
   const loadTopic = useCallback(async () => {
     if (!groupId || !topicId) return;
@@ -280,6 +284,8 @@ export function TopicPage() {
       replyReactionsRes,
       memberRes,
       bookmarkRes,
+      groupTagsRes,
+      topicTagsRes,
     ] = await Promise.all([
       supabase.from('study_groups').select('*').eq('id', groupId).maybeSingle(),
       supabase
@@ -311,6 +317,15 @@ export function TopicPage() {
             .eq('user_id', user.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
+      supabase
+        .from('group_tags')
+        .select('*')
+        .eq('group_id', groupId)
+        .order('name', { ascending: true }),
+      supabase
+        .from('topic_tags')
+        .select('tag_id')
+        .eq('topic_id', topicId),
     ]);
 
     if (groupRes.data) setGroup(groupRes.data as StudyGroup);
@@ -346,6 +361,12 @@ export function TopicPage() {
       setIsAdmin(role === 'owner' || role === 'admin');
     }
     setIsBookmarked(Boolean(bookmarkRes.data));
+    if (groupTagsRes.data) {
+      setGroupTags(groupTagsRes.data as GroupTag[]);
+    }
+    if (topicTagsRes.data) {
+      setTopicTagIds((topicTagsRes.data as Array<{ tag_id: string }>).map((r) => r.tag_id));
+    }
 
     setLoading(false);
   }, [groupId, topicId, user]);
@@ -392,10 +413,34 @@ export function TopicPage() {
       .select('*, author:profiles!topics_author_id_fkey(*)')
       .single();
 
-    setSavingEdit(false);
     if (error || !data) {
+      setSavingEdit(false);
       throw new Error(error?.message || 'Could not update topic.');
     }
+
+    // Sync topic_tags (add newly selected, remove deselected)
+    const toAdd = payload.tagIds.filter((id) => !topicTagIds.includes(id));
+    const toRemove = topicTagIds.filter((id) => !payload.tagIds.includes(id));
+
+    if (toRemove.length > 0) {
+      await supabase
+        .from('topic_tags')
+        .delete()
+        .eq('topic_id', topic.id)
+        .in('tag_id', toRemove);
+    }
+    if (toAdd.length > 0) {
+      await supabase.from('topic_tags').insert(
+        toAdd.map((tagId) => ({
+          topic_id: topic.id,
+          tag_id: tagId,
+          group_id: topic.group_id,
+        }))
+      );
+    }
+
+    setTopicTagIds(payload.tagIds);
+    setSavingEdit(false);
     setTopic(data as unknown as Topic);
     setEditing(false);
   };
@@ -758,6 +803,14 @@ export function TopicPage() {
 
         {editing ? (
           <TopicEditor
+            groupId={group.id}
+            availableTags={groupTags}
+            initialTagIds={topicTagIds}
+            onTagCreated={(tag) =>
+              setGroupTags((prev) =>
+                [...prev, tag].sort((a, b) => a.name.localeCompare(b.name))
+              )
+            }
             initialTopic={topic}
             onSave={handleSaveEdit}
             onCancel={() => setEditing(false)}
@@ -780,6 +833,20 @@ export function TopicPage() {
                     Pinned Topic
                   </span>
                 )}
+                {topicTagIds.map((tid) => {
+                  const tag = groupTags.find((t) => t.id === tid);
+                  if (!tag) return null;
+                  return (
+                    <span
+                      key={tag.id}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                      style={{ backgroundColor: tag.color }}
+                    >
+                      <Tag className="h-2.5 w-2.5" />
+                      {tag.name}
+                    </span>
+                  );
+                })}
               </div>
               <h1 className="font-scripture text-3xl sm:text-4xl font-semibold text-[#1b362b] leading-tight">
                 {topic.title}

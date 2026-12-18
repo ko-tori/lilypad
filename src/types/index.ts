@@ -139,6 +139,15 @@ export interface TopicBookmark {
   created_at: string;
 }
 
+export interface GroupTag {
+  id: string;
+  group_id: string;
+  name: string;
+  color: string;
+  created_by: string | null;
+  created_at: string;
+}
+
 export interface TopicReply {
   id: string;
   topic_id: string;
