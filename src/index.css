@@ -373,6 +373,10 @@ html.dark .bg-\[\#F6F4EE\] {
   background-color: #0f1915 !important;
 }
 
+html.dark .ring-\[\#f6f4ee\] {
+  --tw-ring-color: #0f1915 !important;
+}
+
 html.dark .bg-\[\#fbfaf7\],
 html.dark .bg-\[\#fbfaf7\]\/90,
 html.dark .bg-\[\#fbfaf7\]\/92,

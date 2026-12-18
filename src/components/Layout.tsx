@@ -12,6 +12,7 @@ import {
   Download,
   CheckCheck,
   KeyRound,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -52,9 +53,13 @@ const AVATAR_COLORS = ['#3d7a5e', '#2f636e', '#536c41', '#916738', '#455675', '#
 export function Layout({
   children,
   headerRight,
+  mobileTitle,
+  mobileBackTo,
 }: {
   children: React.ReactNode;
   headerRight?: React.ReactNode;
+  mobileTitle?: string;
+  mobileBackTo?: string;
 }) {
   const { profile, signOut, refreshProfile, updatePassword } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -256,18 +261,51 @@ export function Layout({
           headerHidden ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
-        <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <LilyPadLogo size={32} />
-            <div className="leading-tight">
-              <span className="font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors">
-                LilyPad
-              </span>
-              <span className="hidden sm:block text-[11px] font-medium tracking-wide text-[#6b7b72]">
-                Async Bible Study
-              </span>
-            </div>
-          </Link>
+        <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 min-w-0">
+          {mobileTitle ? (
+            <>
+              {/* Mobile contextual title in collapsible top nav */}
+              <div className="flex md:hidden items-center gap-2 min-w-0 flex-1">
+                {mobileBackTo && (
+                  <Link
+                    to={mobileBackTo}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#316950] hover:bg-[#ece7dc] transition-colors"
+                    aria-label="Back to all study groups"
+                  >
+                    <ArrowLeft className="h-4.5 w-4.5" />
+                  </Link>
+                )}
+                <span className="font-scripture text-lg font-semibold tracking-tight text-[#1b362b] truncate">
+                  {mobileTitle}
+                </span>
+              </div>
+
+              {/* Desktop brand */}
+              <Link to="/" className="hidden md:flex items-center gap-2.5 group shrink-0">
+                <LilyPadLogo size={32} />
+                <div className="leading-tight">
+                  <span className="font-scripture text-xl font-semibold tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors">
+                    LilyPad
+                  </span>
+                  <span className="block text-[11px] font-medium tracking-wide text-[#6b7b72]">
+                    Async Bible Study
+                  </span>
+                </div>
+              </Link>
+            </>
+          ) : (
+            <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+              <LilyPadLogo size={32} />
+              <div className="leading-tight">
+                <span className="font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1b362b] group-hover:text-[#316950] transition-colors">
+                  LilyPad
+                </span>
+                <span className="hidden sm:block text-[11px] font-medium tracking-wide text-[#6b7b72]">
+                  Async Bible Study
+                </span>
+              </div>
+            </Link>
+          )}
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             {headerRight}
