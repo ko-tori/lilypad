@@ -107,6 +107,7 @@ export function GroupPage() {
 
   // Invite controls
   const [copiedLink, setCopiedLink] = useState(false);
+  const [poppedBookmarkId, setPoppedBookmarkId] = useState<string | null>(null);
   const [regenerating, setRegenerating] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [invitingEmail, setInvitingEmail] = useState(false);
@@ -501,6 +502,8 @@ export function GroupPage() {
     e.preventDefault();
     e.stopPropagation();
     if (!group || !user) return;
+    setPoppedBookmarkId(topicId);
+    window.setTimeout(() => setPoppedBookmarkId((curr) => (curr === topicId ? null : curr)), 350);
     const exists = bookmarkedIds.has(topicId);
     if (exists) {
       setBookmarkedIds((prev) => {
@@ -855,7 +858,7 @@ export function GroupPage() {
 
         {/* Tab Content */}
         {tab === 'topics' ? (
-          <div className="space-y-3.5 sm:space-y-6">
+          <div key="tab-topics" className="lp-tab-fade space-y-3.5 sm:space-y-6">
             {todaysDailyTopic && !editorOpen && (
               <DailyStudyCard
                 groupId={group.id}
@@ -1006,7 +1009,7 @@ export function GroupPage() {
                       </button>
 
                       {openFilterMenu === 'book' && (
-                        <div className="absolute left-0 mt-1.5 z-30 w-52 max-w-[calc(100vw-2rem)] max-h-64 overflow-y-auto rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-1.5 shadow-lg">
+                        <div className="lp-dropdown-in origin-top-left absolute left-0 mt-1.5 z-30 w-52 max-w-[calc(100vw-2rem)] max-h-64 overflow-y-auto rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-1.5 shadow-lg">
                           <button
                             type="button"
                             onClick={() => {
@@ -1091,7 +1094,7 @@ export function GroupPage() {
                     </button>
 
                     {openFilterMenu === 'type' && (
-                      <div className="absolute left-0 mt-1.5 z-30 w-48 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-1.5 shadow-lg">
+                      <div className="lp-dropdown-in origin-top-left absolute left-0 mt-1.5 z-30 w-48 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-1.5 shadow-lg">
                         <button
                           type="button"
                           onClick={() => {
@@ -1186,7 +1189,7 @@ export function GroupPage() {
                       </button>
 
                       {openFilterMenu === 'tag' && (
-                        <div className="absolute left-0 mt-1.5 z-30 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-2 shadow-lg space-y-1.5">
+                        <div className="lp-dropdown-in origin-top-left absolute left-0 mt-1.5 z-30 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#dfd8c8] bg-[#fbfaf7] p-2 shadow-lg space-y-1.5">
                           <div className="relative">
                             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8c84]" />
                             <input
@@ -1414,7 +1417,11 @@ export function GroupPage() {
                         }`}
                         title={isSaved ? 'Remove bookmark' : 'Bookmark topic'}
                       >
-                        <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-[#275340]' : ''}`} />
+                        <Bookmark
+                          className={`h-4 w-4 ${isSaved ? 'fill-[#275340]' : ''} ${
+                            poppedBookmarkId === topic.id ? 'lp-pop' : ''
+                          }`}
+                        />
                       </button>
                     </div>
                   </Link>
@@ -1427,7 +1434,7 @@ export function GroupPage() {
           </div>
         ) : (
           /* Group Settings Tab (Overview, Basic Stats, Admin Editing, Invites & Members) */
-          <div className="space-y-3.5 sm:space-y-6">
+          <div key="tab-settings" className="lp-tab-fade space-y-3.5 sm:space-y-6">
             {/* Group Overview, Stats & Admin Name/Description Editing */}
             <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-6 space-y-3 sm:space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
@@ -1620,7 +1627,9 @@ export function GroupPage() {
                   <button
                     type="button"
                     onClick={handleCopyInviteLink}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#275340] px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
+                    className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold text-white transition-all cursor-pointer ${
+                      copiedLink ? 'bg-[#317a56] lp-pop' : 'bg-[#275340] hover:bg-[#1e4233]'
+                    }`}
                   >
                     {copiedLink ? (
                       <>

@@ -43,6 +43,7 @@ export function PassageCard({
   });
   const [loaded, setLoaded] = useState<PassageAttachment>(passage);
   const [fetching, setFetching] = useState(false);
+  const [flashedVerse, setFlashedVerse] = useState<number | 'all' | null>(null);
 
   useEffect(() => {
     const targetTrans = activeTranslation || (passage.translation || 'web').toLowerCase();
@@ -211,15 +212,23 @@ export function PassageCard({
                   key={v.verse}
                   role="button"
                   tabIndex={0}
-                  onClick={() => handleQuoteSingleVerse(v.verse, v.text)}
+                  onClick={() => {
+                    setFlashedVerse(v.verse);
+                    window.setTimeout(() => setFlashedVerse(null), 650);
+                    handleQuoteSingleVerse(v.verse, v.text);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
+                      setFlashedVerse(v.verse);
+                      window.setTimeout(() => setFlashedVerse(null), 650);
                       handleQuoteSingleVerse(v.verse, v.text);
                     }
                   }}
                   title={`Click to quote ${loaded.book} ${loaded.chapter}:${v.verse} in your reflection`}
-                  className="rounded px-0.5 transition-colors hover:bg-[#d7ebde] cursor-pointer"
+                  className={`rounded px-0.5 transition-colors hover:bg-[#d7ebde] cursor-pointer ${
+                    flashedVerse === v.verse ? 'lp-verse-flash' : ''
+                  }`}
                 >
                   <sup className="mr-0.5 font-sans text-[0.68em] font-semibold text-[#4b8167]">
                     {v.verse}
@@ -241,15 +250,23 @@ export function PassageCard({
             <p
               role="button"
               tabIndex={0}
-              onClick={handleQuoteWholePassage}
+              onClick={() => {
+                setFlashedVerse('all');
+                window.setTimeout(() => setFlashedVerse(null), 650);
+                handleQuoteWholePassage();
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
+                  setFlashedVerse('all');
+                  window.setTimeout(() => setFlashedVerse(null), 650);
                   handleQuoteWholePassage();
                 }
               }}
               title="Click to quote this passage in your reflection"
-              className="whitespace-pre-line rounded px-1 -mx-1 transition-colors hover:bg-[#d7ebde] cursor-pointer"
+              className={`whitespace-pre-line rounded px-1 -mx-1 transition-colors hover:bg-[#d7ebde] cursor-pointer ${
+                flashedVerse === 'all' ? 'lp-verse-flash' : ''
+              }`}
             >
               {loaded.text}
             </p>

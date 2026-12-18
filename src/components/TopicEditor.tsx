@@ -307,21 +307,21 @@ export function TopicEditor({
       className="rounded-3xl border border-[#dfd8c8] bg-[#fbfaf7] shadow-sm overflow-hidden"
     >
       {/* Editor Header */}
-      <div className="flex items-center justify-between border-b border-[#e6e0d3] bg-white px-3.5 sm:px-6 py-2 sm:py-3.5">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-scripture text-lg sm:text-2xl font-semibold text-[#1b362b] leading-tight">
-              {initialTopic ? `Edit ${meta.label}` : `New ${meta.label}`}
-            </h2>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}>
-              {meta.shortLabel}
-            </span>
-          </div>
+      <div className="flex items-center justify-between gap-2 border-b border-[#e6e0d3] bg-white px-3.5 sm:px-6 py-2.5 sm:py-3.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h2 className="font-scripture text-lg sm:text-2xl font-semibold text-[#1b362b] leading-none pt-0.5">
+            {initialTopic ? `Edit ${meta.label}` : `New ${meta.label}`}
+          </h2>
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${meta.badgeClass}`}
+          >
+            {meta.shortLabel}
+          </span>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl p-1 sm:p-2 text-[#64756c] hover:bg-[#f2efe8] cursor-pointer"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#64756c] hover:bg-[#f2efe8] cursor-pointer"
           aria-label="Close editor"
         >
           <X className="h-5 w-5" />
@@ -512,20 +512,26 @@ export function TopicEditor({
             />
           </button>
 
-          {scriptureOpen && (
-            <div className="border-t border-[#ece7dc] p-4 space-y-3">
-              <PassageSelectorWidget
-                onAddPassage={(p) => {
-                  setPassages((prev) => [...prev, p]);
-                  setConfirmUnattached(false);
-                }}
-                onPendingChange={(state) => {
-                  setPendingPassage(state);
-                  if (!state.hasPending) setConfirmUnattached(false);
-                }}
-              />
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-220 ease-out ${
+              scriptureOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="border-t border-[#ece7dc] p-3.5 sm:p-4 space-y-3">
+                <PassageSelectorWidget
+                  onAddPassage={(p) => {
+                    setPassages((prev) => [...prev, p]);
+                    setConfirmUnattached(false);
+                  }}
+                  onPendingChange={(state) => {
+                    setPendingPassage(state);
+                    if (!state.hasPending) setConfirmUnattached(false);
+                  }}
+                />
+              </div>
             </div>
-          )}
+          </div>
 
           {passages.length > 0 && (
             <div className="border-t border-[#ece7dc] p-4 space-y-3 bg-[#fbfaf7]">
@@ -569,8 +575,13 @@ export function TopicEditor({
             />
           </button>
 
-          {resourcesOpen && (
-            <div className="border-t border-[#ece7dc] p-4 space-y-5">
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-220 ease-out ${
+              resourcesOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="border-t border-[#ece7dc] p-3.5 sm:p-4 space-y-4 sm:space-y-5">
               {/* Media upload / URL */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -670,7 +681,8 @@ export function TopicEditor({
                 </div>
               </div>
             </div>
-          )}
+            </div>
+          </div>
 
           {resourceCount > 0 && (
             <div className="border-t border-[#ece7dc] p-4 space-y-3 bg-[#fbfaf7]">
@@ -712,8 +724,13 @@ export function TopicEditor({
             />
           </button>
 
-          {tagsOpen && (
-            <div className="border-t border-[#ece7dc] p-4 space-y-3">
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-220 ease-out ${
+              tagsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="border-t border-[#ece7dc] p-3.5 sm:p-4 space-y-3">
               {localTags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {localTags.map((tag) => {
@@ -793,8 +810,9 @@ export function TopicEditor({
               </div>
 
               {tagError && <p className="text-xs text-[#99322a]">{tagError}</p>}
+              </div>
             </div>
-          )}
+          </div>
         </section>
 
         {/* Unattached passage warning */}

@@ -101,7 +101,46 @@ export function Layout({
   }, []);
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifClosing, setNotifClosing] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileClosing, setProfileClosing] = useState(false);
+  const notifTimerRef = useRef<number | null>(null);
+  const profileTimerRef = useRef<number | null>(null);
+
+  const closeNotifDrawer = () => {
+    if (!notifOpen || notifClosing) return;
+    setNotifClosing(true);
+    notifTimerRef.current = window.setTimeout(() => {
+      setNotifOpen(false);
+      setNotifClosing(false);
+    }, 120);
+  };
+
+  const toggleNotifDrawer = () => {
+    if (notifTimerRef.current) window.clearTimeout(notifTimerRef.current);
+    if (notifOpen && !notifClosing) {
+      closeNotifDrawer();
+    } else {
+      setNotifClosing(false);
+      setNotifOpen(true);
+    }
+  };
+
+  const closeProfileModal = () => {
+    if (!profileOpen || profileClosing) return;
+    setProfileClosing(true);
+    profileTimerRef.current = window.setTimeout(() => {
+      setProfileOpen(false);
+      setProfileClosing(false);
+    }, 120);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (notifTimerRef.current) window.clearTimeout(notifTimerRef.current);
+      if (profileTimerRef.current) window.clearTimeout(profileTimerRef.current);
+    };
+  }, []);
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [avatarColor, setAvatarColor] = useState('#3d7a5e');
@@ -174,10 +213,12 @@ export function Layout({
     setNotifyReplies(profile.notify_replies ?? true);
     setNotifyDailyStudy(profile.notify_daily_study ?? true);
     setNotifOpen(false);
+    setNotifClosing(false);
     setPwOpen(false);
     setNewPassword('');
     setConfirmNewPassword('');
     setPwFeedback(null);
+    setProfileClosing(false);
     setProfileOpen(true);
     void loadProfileStats(profile.id);
   };
@@ -237,7 +278,7 @@ export function Layout({
       .eq('id', profile.id);
     await refreshProfile();
     setSaving(false);
-    setProfileOpen(false);
+    closeProfileModal();
   };
 
   const handleSignOut = async () => {
@@ -327,7 +368,7 @@ export function Layout({
             {profile && (
               <button
                 type="button"
-                onClick={() => setNotifOpen((v) => !v)}
+                onClick={toggleNotifDrawer}
                 className="relative hidden md:inline-flex rounded-lg p-2 text-[#5c6e64] hover:bg-[#ece7dc] hover:text-[#1d2b24] transition-colors cursor-pointer"
                 title="Notifications"
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
@@ -460,11 +501,15 @@ export function Layout({
       {/* Notifications Drawer / Modal */}
       {notifOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-start sm:justify-end bg-[#14221b]/40 sm:p-4 sm:pt-16 backdrop-blur-xs"
-          onClick={() => setNotifOpen(false)}
+          className={`fixed inset-0 z-50 flex items-end sm:items-start sm:justify-end bg-[#14221b]/40 sm:p-4 sm:pt-16 backdrop-blur-xs ${
+            notifClosing ? 'fab-backdrop-out' : 'fab-backdrop-in'
+          }`}
+          onClick={closeNotifDrawer}
         >
           <div
-            className="w-full sm:max-w-md max-h-[78vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-xl overflow-hidden"
+            className={`w-full sm:max-w-md max-h-[78vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-xl overflow-hidden ${
+              notifClosing ? 'lp-sheet-out' : 'lp-sheet-in'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#e6e0d3] px-5 py-3.5">
@@ -492,7 +537,7 @@ export function Layout({
                 )}
                 <button
                   type="button"
-                  onClick={() => setNotifOpen(false)}
+                  onClick={closeNotifDrawer}
                   className="rounded-lg p-1.5 text-[#6b7b72] hover:bg-[#ece7dc] cursor-pointer"
                   aria-label="Close notifications"
                 >
@@ -559,11 +604,15 @@ export function Layout({
       {/* Profile & Notification Settings Modal */}
       {profileOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#14221b]/45 sm:p-4 backdrop-blur-xs"
-          onClick={() => setProfileOpen(false)}
+          className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#14221b]/45 sm:p-4 backdrop-blur-xs ${
+            profileClosing ? 'fab-backdrop-out' : 'fab-backdrop-in'
+          }`}
+          onClick={closeProfileModal}
         >
           <div
-            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 shadow-xl"
+            className={`w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 shadow-xl ${
+              profileClosing ? 'lp-sheet-out' : 'lp-sheet-in'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -575,7 +624,7 @@ export function Layout({
               </div>
               <button
                 type="button"
-                onClick={() => setProfileOpen(false)}
+                onClick={closeProfileModal}
                 className="rounded-lg p-1.5 text-[#6b7b72] hover:bg-[#ece7dc] cursor-pointer"
                 aria-label="Close profile settings"
               >
@@ -876,7 +925,7 @@ export function Layout({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setProfileOpen(false)}
+                    onClick={closeProfileModal}
                     className="rounded-xl px-4 py-2 text-sm font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
                   >
                     Cancel

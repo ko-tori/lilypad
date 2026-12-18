@@ -275,6 +275,9 @@ export function TopicPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const [bookmarkPop, setBookmarkPop] = useState(false);
+  const [poppedReactionKey, setPoppedReactionKey] = useState<string | null>(null);
+  const [newlyPostedReplyId, setNewlyPostedReplyId] = useState<string | null>(null);
   const [quotedVerseText, setQuotedVerseText] = useState<string | null>(null);
   const [groupTags, setGroupTags] = useState<GroupTag[]>([]);
   const [topicTagIds, setTopicTagIds] = useState<string[]>([]);
@@ -467,6 +470,8 @@ export function TopicPage() {
 
   const handleToggleBookmark = async () => {
     if (!topic || !user) return;
+    setBookmarkPop(true);
+    window.setTimeout(() => setBookmarkPop(false), 350);
     if (isBookmarked) {
       setIsBookmarked(false);
       await supabase
@@ -498,6 +503,12 @@ export function TopicPage() {
       setReactions((prev) => prev.filter((r) => r.id !== existing.id));
       await supabase.from('topic_reactions').delete().eq('id', existing.id);
     } else {
+      const popKey = `topic-${type}`;
+      setPoppedReactionKey(popKey);
+      window.setTimeout(
+        () => setPoppedReactionKey((curr) => (curr === popKey ? null : curr)),
+        600
+      );
       const { data } = await supabase
         .from('topic_reactions')
         .insert({
@@ -523,6 +534,12 @@ export function TopicPage() {
       setReplyReactions((prev) => prev.filter((r) => r.id !== existing.id));
       await supabase.from('reply_reactions').delete().eq('id', existing.id);
     } else {
+      const popKey = `reply-${replyId}-${type}`;
+      setPoppedReactionKey(popKey);
+      window.setTimeout(
+        () => setPoppedReactionKey((curr) => (curr === popKey ? null : curr)),
+        600
+      );
       const { data } = await supabase
         .from('reply_reactions')
         .insert({
@@ -560,7 +577,13 @@ export function TopicPage() {
       .single();
 
     if (!error && data) {
-      setReplies((prev) => [...prev, data as unknown as TopicReply]);
+      const created = data as unknown as TopicReply;
+      setReplies((prev) => [...prev, created]);
+      setNewlyPostedReplyId(created.id);
+      window.setTimeout(
+        () => setNewlyPostedReplyId((curr) => (curr === created.id ? null : curr)),
+        1500
+      );
       if (parentReplyId) {
         setReplyingToId(null);
       }
@@ -601,7 +624,7 @@ export function TopicPage() {
             depth === 0
               ? 'border-[#e3ddd0] bg-[#fbfaf7]'
               : 'border-[#e5e0d4] bg-white'
-          }`}
+          } ${newlyPostedReplyId === reply.id ? 'lp-reply-enter' : ''}`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -648,18 +671,28 @@ export function TopicPage() {
                 const active = thisReactions.some(
                   (r) => r.emoji === rx.type && r.user_id === user?.id
                 );
+                const popKey = `reply-${reply.id}-${rx.type}`;
+                const popped = poppedReactionKey === popKey;
                 return (
                   <button
                     key={rx.type}
                     type="button"
                     onClick={() => handleToggleReplyReaction(reply.id, rx.type)}
                     title={rx.label}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`relative inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? 'border-[#316950] bg-[#e3efe7] text-[#1b362b]'
                         : 'border-[#e6e0d3] bg-[#fbfaf7] text-[#5c6e64] hover:bg-[#f2efe8]'
-                    }`}
+                    } ${popped ? 'lp-pop' : ''}`}
                   >
+                    {popped && (
+                      <span
+                        aria-hidden="true"
+                        className="lp-emoji-float absolute -top-2 left-1/2 text-sm"
+                      >
+                        {rx.emoji}
+                      </span>
+                    )}
                     <span>{rx.emoji}</span>
                     {count > 0 && (
                       <span className="text-[11px] font-semibold">{count}</span>
@@ -768,7 +801,11 @@ export function TopicPage() {
                     : 'text-[#5c6e64] hover:bg-[#ece7dc]'
                 }`}
               >
-                <Bookmark className={`h-3.5 w-3.5 shrink-0 ${isBookmarked ? 'fill-[#234a38]' : ''}`} />
+                <Bookmark
+                  className={`h-3.5 w-3.5 shrink-0 ${isBookmarked ? 'fill-[#234a38]' : ''} ${
+                    bookmarkPop ? 'lp-pop' : ''
+                  }`}
+                />
                 <span>{isBookmarked ? 'Saved' : 'Save'}</span>
               </button>
             )}
@@ -936,17 +973,27 @@ export function TopicPage() {
                 const active = reactions.some(
                   (r) => r.emoji === rx.type && r.user_id === user?.id
                 );
+                const popKey = `topic-${rx.type}`;
+                const popped = poppedReactionKey === popKey;
                 return (
                   <button
                     key={rx.type}
                     type="button"
                     onClick={() => handleToggleTopicReaction(rx.type)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? 'border-[#316950] bg-[#e3efe7] text-[#1b362b]'
                         : 'border-[#e0d9ca] bg-white text-[#52635a] hover:bg-[#f4f1ea]'
-                    }`}
+                    } ${popped ? 'lp-pop' : ''}`}
                   >
+                    {popped && (
+                      <span
+                        aria-hidden="true"
+                        className="lp-emoji-float absolute -top-2 left-1/2 text-base"
+                      >
+                        {rx.emoji}
+                      </span>
+                    )}
                     <span>{rx.emoji}</span>
                     <span>{rx.label}</span>
                     {count > 0 && (

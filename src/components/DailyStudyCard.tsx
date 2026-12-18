@@ -101,6 +101,7 @@ export function DailyStudyCard({
 }) {
   const [swapping, setSwapping] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [streakCelebrate, setStreakCelebrate] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [draftThemes, setDraftThemes] = useState<string[]>(selectedThemes);
   const [savingThemes, setSavingThemes] = useState(false);
@@ -134,6 +135,8 @@ export function DailyStudyCard({
     setRestoring(true);
     try {
       await onRestoreStreak(canRestoreDate);
+      setStreakCelebrate(true);
+      window.setTimeout(() => setStreakCelebrate(false), 1000);
     } finally {
       setRestoring(false);
     }
@@ -202,11 +205,11 @@ export function DailyStudyCard({
 
           {/* Individual Streak Pill */}
           <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
               myCompletedToday
                 ? 'border-[#b9dbc4] bg-white text-[#1d4633]'
                 : 'border-[#dfd8c8] bg-white text-[#4f6157]'
-            }`}
+            } ${streakCelebrate ? 'lp-streak-glow lp-pop' : ''}`}
             title={`Your best streak: ${myStreak?.longest_streak ?? 0}d · Grace Shields left this month: ${restoresLeft}/${restoresLimit}`}
           >
             <Flame
@@ -352,8 +355,11 @@ export function DailyStudyCard({
           </div>
         )}
 
-        {/* Topic Title & CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
+        {/* Topic Title & CTA (cross-fades smoothly when swapped) */}
+        <div
+          key={dailyTopic.daily_pool_id || dailyTopic.id}
+          className="lp-swap-in flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4"
+        >
           <div className="space-y-1 sm:space-y-2.5 min-w-0 flex-1">
             {dailyTopic.passages && dailyTopic.passages.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export type ThemeMode = 'light' | 'dark';
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -49,10 +49,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const theme: ThemeMode = preference === 'system' ? systemTheme : preference;
+  const didMountRef = useRef(false);
 
   useEffect(() => {
+    const root = document.documentElement;
     const isDark = theme === 'dark';
-    document.documentElement.classList.toggle('dark', isDark);
+    let timer: number | undefined;
+    if (didMountRef.current) {
+      root.classList.add('lp-theme-transition');
+      timer = window.setTimeout(() => {
+        root.classList.remove('lp-theme-transition');
+      }, 320);
+    } else {
+      didMountRef.current = true;
+    }
+    root.classList.toggle('dark', isDark);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', isDark ? '#0f1915' : '#234a38');
@@ -62,6 +73,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
   }, [theme, preference]);
 
   const toggleTheme = () => {
