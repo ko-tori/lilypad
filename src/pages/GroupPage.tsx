@@ -471,6 +471,36 @@ export function GroupPage() {
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [topics]);
 
+  const tagById = useMemo(() => {
+    const map = new Map<string, GroupTag>();
+    for (const t of groupTags) map.set(t.id, t);
+    return map;
+  }, [groupTags]);
+
+  const typeCounts = useMemo(() => {
+    const counts: Record<TopicType, number> = {
+      discussion: 0,
+      sharing: 0,
+      question: 0,
+      prayer: 0,
+    };
+    for (const t of topics) {
+      const k: TopicType = t.topic_type || 'discussion';
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    return counts;
+  }, [topics]);
+
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tids of Object.values(topicTagsMap)) {
+      for (const tid of tids) {
+        counts.set(tid, (counts.get(tid) || 0) + 1);
+      }
+    }
+    return counts;
+  }, [topicTagsMap]);
+
   const isTopicUnread = (t: Topic): boolean => {
     const lastRead = readMap[t.id];
     if (!lastRead) return true;
@@ -509,36 +539,6 @@ export function GroupPage() {
       </Layout>
     );
   }
-
-  const tagById = useMemo(() => {
-    const map = new Map<string, GroupTag>();
-    for (const t of groupTags) map.set(t.id, t);
-    return map;
-  }, [groupTags]);
-
-  const typeCounts = useMemo(() => {
-    const counts: Record<TopicType, number> = {
-      discussion: 0,
-      sharing: 0,
-      question: 0,
-      prayer: 0,
-    };
-    for (const t of topics) {
-      const k: TopicType = t.topic_type || 'discussion';
-      counts[k] = (counts[k] || 0) + 1;
-    }
-    return counts;
-  }, [topics]);
-
-  const tagCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const tids of Object.values(topicTagsMap)) {
-      for (const tid of tids) {
-        counts.set(tid, (counts.get(tid) || 0) + 1);
-      }
-    }
-    return counts;
-  }, [topicTagsMap]);
 
   const hasActiveFilter = Boolean(
     searchQuery.trim() ||
