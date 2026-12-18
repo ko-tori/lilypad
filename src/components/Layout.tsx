@@ -13,9 +13,10 @@ import {
   CheckCheck,
   KeyRound,
   ArrowLeft,
+  Monitor,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, type ThemePreference } from '../context/ThemeContext';
 import { useNotifications } from '../context/NotificationContext';
 import { formatRelativeTime, getInitials } from '../lib/themes';
 import { supabase } from '../lib/supabase';
@@ -62,7 +63,7 @@ export function Layout({
   mobileBackTo?: string;
 }) {
   const { profile, signOut, refreshProfile, updatePassword } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, preference, setPreference, toggleTheme } = useTheme();
   const {
     notifications,
     unreadCount,
@@ -406,7 +407,7 @@ export function Layout({
           aria-label="Mobile navigation"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#e2dcd0] bg-[#fbfaf7]/96 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="grid grid-cols-4 h-15">
+          <div className="grid grid-cols-3 h-15">
             <Link
               to="/"
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
@@ -435,20 +436,6 @@ export function Layout({
                 )}
               </span>
               <span>Alerts</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#64756c] cursor-pointer"
-              aria-label="Toggle dark mode"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-5 w-5 text-[#f5d27a]" />
-              ) : (
-                <Moon className="h-5 w-5" />
-              )}
-              <span>{theme === 'dark' ? 'Light' : 'Moonlit'}</span>
             </button>
 
             <button
@@ -678,6 +665,43 @@ export function Layout({
                       {avatarColor === c && <Check className="h-4 w-4" />}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Appearance / Theme Preference */}
+              <div className="rounded-2xl border border-[#e3ddd0] bg-white p-4 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Moon className="h-4 w-4 text-[#316950]" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#1b362b]">
+                    Appearance
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#f2efe8] p-1">
+                  {(
+                    [
+                      { key: 'system', label: 'Device', icon: Monitor },
+                      { key: 'light', label: 'Light', icon: Sun },
+                      { key: 'dark', label: 'Moonlit', icon: Moon },
+                    ] as Array<{ key: ThemePreference; label: string; icon: typeof Sun }>
+                  ).map((opt) => {
+                    const Icon = opt.icon;
+                    const active = preference === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setPreference(opt.key)}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-white text-[#1b362b] shadow-xs'
+                            : 'text-[#5c6e64] hover:text-[#1b362b]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
