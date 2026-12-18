@@ -360,6 +360,23 @@
   animation: pond-breeze-streak 2.1s ease-in-out forwards;
 }
 
+/* Mobile Floating + New Pill Menu Animation */
+@keyframes fab-pill-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fab-pill-in {
+  opacity: 0;
+  animation: fab-pill-in 0.22s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+
 /* =========================================================
    Moonlit Pond Dark Mode (html.dark)
    ========================================================= */
@@ -375,6 +392,11 @@ html.dark .bg-\[\#F6F4EE\] {
 
 html.dark .ring-\[\#f6f4ee\] {
   --tw-ring-color: #0f1915 !important;
+}
+
+html.dark .lp-mobile-fab {
+  background-color: #367d5b !important;
+  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.55) !important;
 }
 
 html.dark .bg-\[\#fbfaf7\],

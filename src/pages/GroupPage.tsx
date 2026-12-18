@@ -1744,7 +1744,7 @@ export function GroupPage() {
         )}
       </div>
 
-      {/* Mobile Bottom-Center Floating + Button & Post Type Menu */}
+      {/* Mobile Bottom-Center Floating + New Pill & Animated Pill Menu */}
       {!editorOpen && (
         <div className="md:hidden">
           {mobileFabMenuOpen && (
@@ -1755,63 +1755,63 @@ export function GroupPage() {
               />
               <div
                 role="menu"
-                className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7.6rem+env(safe-area-inset-bottom))] z-50 w-60 overflow-hidden rounded-2xl border border-[#e0d9ca] bg-[#fbfaf7] p-1.5 text-[#1d2b24] shadow-2xl"
+                className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7.35rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2.5 pointer-events-none"
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => openNewComposer('sharing')}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#edf5ef] transition-colors cursor-pointer"
-                >
-                  <MessageSquareHeart className="h-4 w-4 text-[#2f636e] shrink-0" />
-                  <div>
-                    <p className="font-semibold text-[#1b362b] leading-tight">Sharing</p>
-                    <p className="text-[11px] text-[#64756c]">Reflection or testimony</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => openNewComposer('question')}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#f4ecf7] transition-colors cursor-pointer"
-                >
-                  <HelpCircle className="h-4 w-4 text-[#6d4563] shrink-0" />
-                  <div>
-                    <p className="font-semibold text-[#1b362b] leading-tight">Question</p>
-                    <p className="text-[11px] text-[#64756c]">Ask the group anything</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => openNewComposer('prayer')}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#fbeee9] transition-colors cursor-pointer"
-                >
-                  <HeartHandshake className="h-4 w-4 text-[#9b4f3d] shrink-0" />
-                  <div>
-                    <p className="font-semibold text-[#1b362b] leading-tight">Prayer Request</p>
-                    <p className="text-[11px] text-[#64756c]">Invite the group to pray</p>
-                  </div>
-                </button>
-
-                <div className="my-1 border-t border-[#e8e2d5]" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => openNewComposer('discussion')}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-[#e3efe7] transition-colors cursor-pointer"
-                >
-                  <BookOpen className="h-4 w-4 text-[#275340] shrink-0" />
-                  <div>
-                    <p className="font-semibold text-[#1b362b] leading-tight">
-                      Bible Study Topic
-                    </p>
-                    <p className="text-[11px] text-[#64756c]">Structured study post</p>
-                  </div>
-                </button>
+                {(
+                  [
+                    {
+                      type: 'discussion' as TopicType,
+                      label: 'Bible Study Topic',
+                      icon: BookOpen,
+                      iconBg: 'bg-[#e3efe7]',
+                      iconColor: 'text-[#275340]',
+                      delay: '105ms',
+                    },
+                    {
+                      type: 'prayer' as TopicType,
+                      label: 'Prayer Request',
+                      icon: HeartHandshake,
+                      iconBg: 'bg-[#fbeee9]',
+                      iconColor: 'text-[#9b4f3d]',
+                      delay: '70ms',
+                    },
+                    {
+                      type: 'question' as TopicType,
+                      label: 'Question',
+                      icon: HelpCircle,
+                      iconBg: 'bg-[#f4ecf7]',
+                      iconColor: 'text-[#6d4563]',
+                      delay: '35ms',
+                    },
+                    {
+                      type: 'sharing' as TopicType,
+                      label: 'Sharing',
+                      icon: MessageSquareHeart,
+                      iconBg: 'bg-[#e8f3f4]',
+                      iconColor: 'text-[#2f636e]',
+                      delay: '0ms',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.type}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => openNewComposer(item.type)}
+                      style={{ animationDelay: item.delay }}
+                      className="fab-pill-in pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-[#dfd8c8] bg-[#fbfaf7] pl-2.5 pr-4 py-2 text-sm font-semibold text-[#1b362b] shadow-lg shadow-[#14221b]/18 active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
+                    >
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-full ${item.iconBg} ${item.iconColor}`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </>
           )}
@@ -1822,9 +1822,19 @@ export function GroupPage() {
             aria-expanded={mobileFabMenuOpen}
             aria-haspopup="menu"
             aria-label={mobileFabMenuOpen ? 'Close new post menu' : 'Create new post'}
-            className="fixed left-1/2 -translate-x-1/2 bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#275340] text-white shadow-lg ring-4 ring-[#f6f4ee] active:scale-95 transition-transform cursor-pointer"
+            className="lp-mobile-fab fixed left-1/2 -translate-x-1/2 bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-50 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#275340] px-5 text-sm font-semibold text-white shadow-lg shadow-[#1b362b]/30 ring-4 ring-[#f6f4ee] active:scale-95 transition-all cursor-pointer"
           >
-            {mobileFabMenuOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
+            {mobileFabMenuOpen ? (
+              <>
+                <X className="h-4.5 w-4.5" />
+                <span>Close</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-4.5 w-4.5" />
+                <span>New</span>
+              </>
+            )}
           </button>
         </div>
       )}
