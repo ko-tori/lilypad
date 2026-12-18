@@ -268,10 +268,10 @@ export function DashboardPage() {
         </div>
       }
     >
-      <div className="space-y-8">
+      <div className="space-y-8 min-w-0">
         {/* Pending Email Invitations */}
         {invitations.length > 0 && (
-          <section className="space-y-3">
+          <section className="space-y-3 min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
               <Mail className="h-4 w-4" />
               <span>Pending Invitations ({invitations.length})</span>
@@ -280,7 +280,7 @@ export function DashboardPage() {
               {invitations.map((inv) => (
                 <div
                   key={inv.invitation_id}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-[#cde0d4] bg-[#f1f7f3] p-4"
+                  className="flex items-center justify-between gap-4 min-w-0 rounded-2xl border border-[#cde0d4] bg-[#f1f7f3] p-4"
                 >
                   <div className="min-w-0">
                     <p className="font-scripture text-lg font-semibold text-[#1b362b] truncate">
@@ -375,7 +375,7 @@ export function DashboardPage() {
                 <Link
                   key={group.id}
                   to={`/groups/${group.id}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#c6d9cd] hover:shadow-md"
+                  className="group flex flex-col min-w-0 overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#c6d9cd] hover:shadow-md"
                 >
                   <div className={`h-24 bg-gradient-to-br ${theme.banner} p-5 flex items-end`}>
                     <h2 className="font-scripture text-xl font-semibold text-white line-clamp-1">
@@ -411,29 +411,29 @@ export function DashboardPage() {
 
         {/* Catch-Up Feed & Personal Bookmarks */}
         {!loading && (catchUp.length > 0 || bookmarks.length > 0) && (
-          <div className="grid gap-6 lg:grid-cols-12 pt-2">
+          <div className="grid gap-6 lg:grid-cols-12 pt-2 min-w-0">
             {/* Catch-Up Feed */}
-            <section className="lg:col-span-7 space-y-3">
+            <section className="lg:col-span-7 space-y-3 min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
-                <Bell className="h-4 w-4" />
+                <Bell className="h-4 w-4 shrink-0" />
                 <span>Catch-Up Feed</span>
               </div>
-              <div className="divide-y divide-[#ece7dc] overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7]">
+              <div className="divide-y divide-[#ece7dc] overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] min-w-0">
                 {catchUp.map((item) => (
                   <Link
                     key={item.id}
                     to={`/groups/${item.group_id}/topics/${item.id}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-white transition-colors"
+                    className="flex items-center justify-between gap-3 px-4 py-3.5 min-w-0 hover:bg-white transition-colors"
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         {item.is_unread && (
                           <span className="inline-block h-2 w-2 rounded-full bg-[#275340] shrink-0" />
                         )}
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64756c] truncate">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64756c] truncate min-w-0">
                           {item.group_name}
                         </span>
-                        <span className="text-[11px] text-[#85948b]">
+                        <span className="text-[11px] text-[#85948b] shrink-0">
                           · {formatRelativeTime(item.updated_at)}
                         </span>
                       </div>
@@ -458,9 +458,9 @@ export function DashboardPage() {
             </section>
 
             {/* Personal Bookmarks */}
-            <section className="lg:col-span-5 space-y-3">
+            <section className="lg:col-span-5 space-y-3 min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#316950]">
-                <Bookmark className="h-4 w-4" />
+                <Bookmark className="h-4 w-4 shrink-0" />
                 <span>Saved Bookmarks ({bookmarks.length})</span>
               </div>
               {bookmarks.length === 0 ? (
@@ -468,17 +468,17 @@ export function DashboardPage() {
                   Tap the bookmark icon on any study topic to save it here for quick reference.
                 </div>
               ) : (
-                <div className="divide-y divide-[#ece7dc] overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7]">
+                <div className="divide-y divide-[#ece7dc] overflow-hidden rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] min-w-0">
                   {bookmarks.map((bm) => (
                     <Link
                       key={bm.id}
                       to={`/groups/${bm.group_id}/topics/${bm.topic_id}`}
-                      className="block px-4 py-3.5 hover:bg-white transition-colors"
+                      className="block px-4 py-3.5 min-w-0 hover:bg-white transition-colors"
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#64756c]">
-                        <span className="font-semibold truncate">{bm.group_name}</span>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#64756c] min-w-0">
+                        <span className="font-semibold truncate min-w-0">{bm.group_name}</span>
                         {bm.passage_ref && (
-                          <span className="rounded-full bg-[#eef4f0] px-2 py-0.5 font-semibold text-[#234a38] shrink-0">
+                          <span className="rounded-full bg-[#eef4f0] px-2 py-0.5 font-semibold text-[#234a38] shrink-0 max-w-[50%] truncate">
                             {bm.passage_ref}
                           </span>
                         )}

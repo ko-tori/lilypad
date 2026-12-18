@@ -632,11 +632,19 @@ export function GroupPage() {
                 )}
               </div>
 
-              {group.description && (
+              {group.description ? (
                 <p className="text-xs sm:text-sm text-white/85 line-clamp-2 leading-relaxed">
                   {group.description}
                 </p>
-              )}
+              ) : isAdmin ? (
+                <button
+                  type="button"
+                  onClick={openEditGroupModal}
+                  className="text-xs text-white/70 hover:text-white underline underline-offset-2 cursor-pointer"
+                >
+                  + Add group description
+                </button>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -1601,9 +1609,10 @@ export function GroupPage() {
                   Description
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={editGroupDesc}
                   onChange={(e) => setEditGroupDesc(e.target.value)}
+                  placeholder="What are we studying, or what is our group's rhythm?"
                   className="w-full rounded-xl border border-[#dad3c4] bg-white px-3.5 py-2.5 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-none"
                 />
               </div>
