@@ -1367,21 +1367,21 @@ export function GroupPage() {
           </div>
         ) : (
           /* Group Settings Tab (Overview, Basic Stats, Admin Editing, Invites & Members) */
-          <div className="space-y-6">
+          <div className="space-y-3.5 sm:space-y-6">
             {/* Group Overview, Stats & Admin Name/Description Editing */}
-            <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
+            <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-6 space-y-3 sm:space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
+                <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
                   <div className="flex items-center gap-2">
                     <span
-                      className="h-3 w-3 rounded-full shrink-0"
+                      className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full shrink-0"
                       style={{ backgroundColor: theme.swatch }}
                     />
-                    <h2 className="font-scripture text-xl sm:text-2xl font-semibold text-[#1b362b] truncate">
+                    <h2 className="font-scripture text-lg sm:text-2xl font-semibold text-[#1b362b] truncate">
                       {group.name}
                     </h2>
                   </div>
-                  <p className="text-sm text-[#54655c] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#54655c] leading-snug sm:leading-relaxed">
                     {group.description || 'No group description yet.'}
                   </p>
                 </div>
@@ -1390,41 +1390,53 @@ export function GroupPage() {
                   <button
                     type="button"
                     onClick={openEditGroupSettings}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6cfc0] bg-white px-3.5 py-2 text-xs font-semibold text-[#24372e] hover:bg-[#f2efe8] transition-colors cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6cfc0] bg-white px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-[#24372e] hover:bg-[#f2efe8] transition-colors cursor-pointer shrink-0"
                   >
                     <Edit3 className="h-3.5 w-3.5 text-[#316950]" />
-                    <span>Edit Group</span>
+                    <span>Edit</span>
                   </button>
                 )}
               </div>
 
               {groupSavedMsg && (
-                <div className="rounded-xl border border-[#b9dbc4] bg-[#edf7f0] px-3.5 py-2 text-xs font-medium text-[#1f4736]">
+                <div className="rounded-xl border border-[#b9dbc4] bg-[#edf7f0] px-3 py-1.5 text-xs font-medium text-[#1f4736]">
                   Group details updated.
                 </div>
               )}
 
               {/* Basic Group Stats */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="rounded-xl border border-[#e6e0d3] bg-white px-3.5 py-2.5">
-                  <p className="text-lg font-bold text-[#1b362b] leading-tight">{members.length}</p>
-                  <p className="text-[11px] font-medium text-[#64756c] mt-0.5">Members</p>
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+                <div className="rounded-xl border border-[#e6e0d3] bg-white px-2 py-2 sm:px-3.5 sm:py-2.5 text-center sm:text-left">
+                  <p className="text-base sm:text-lg font-bold text-[#1b362b] leading-tight">
+                    {members.length}
+                  </p>
+                  <p className="text-[10px] sm:text-[11px] font-medium text-[#64756c] mt-0.5 truncate">
+                    Members
+                  </p>
                 </div>
-                <div className="rounded-xl border border-[#e6e0d3] bg-white px-3.5 py-2.5">
-                  <p className="text-lg font-bold text-[#1b362b] leading-tight">{topics.length}</p>
-                  <p className="text-[11px] font-medium text-[#64756c] mt-0.5">Total Posts</p>
+                <div className="rounded-xl border border-[#e6e0d3] bg-white px-2 py-2 sm:px-3.5 sm:py-2.5 text-center sm:text-left">
+                  <p className="text-base sm:text-lg font-bold text-[#1b362b] leading-tight">
+                    {topics.length}
+                  </p>
+                  <p className="text-[10px] sm:text-[11px] font-medium text-[#64756c] mt-0.5 truncate">
+                    Posts
+                  </p>
                 </div>
-                <div className="rounded-xl border border-[#e6e0d3] bg-white px-3.5 py-2.5">
-                  <p className="text-lg font-bold text-[#1b362b] leading-tight">
+                <div className="rounded-xl border border-[#e6e0d3] bg-white px-2 py-2 sm:px-3.5 sm:py-2.5 text-center sm:text-left">
+                  <p className="text-base sm:text-lg font-bold text-[#1b362b] leading-tight">
                     {streaks ? `${streaks.group_current_streak}d` : '0d'}
                   </p>
-                  <p className="text-[11px] font-medium text-[#64756c] mt-0.5">Group Streak</p>
+                  <p className="text-[10px] sm:text-[11px] font-medium text-[#64756c] mt-0.5 truncate">
+                    Streak
+                  </p>
                 </div>
-                <div className="rounded-xl border border-[#e6e0d3] bg-white px-3.5 py-2.5">
-                  <p className="text-lg font-bold text-[#1b362b] leading-tight">
+                <div className="rounded-xl border border-[#e6e0d3] bg-white px-2 py-2 sm:px-3.5 sm:py-2.5 text-center sm:text-left">
+                  <p className="text-base sm:text-lg font-bold text-[#1b362b] leading-tight">
                     {streaks ? streaks.group_total_days : 0}
                   </p>
-                  <p className="text-[11px] font-medium text-[#64756c] mt-0.5">Study Days</p>
+                  <p className="text-[10px] sm:text-[11px] font-medium text-[#64756c] mt-0.5 truncate">
+                    Days
+                  </p>
                 </div>
               </div>
 
@@ -1524,31 +1536,31 @@ export function GroupPage() {
               )}
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid gap-3.5 sm:gap-6 lg:grid-cols-12">
             {/* Invite panel */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-3.5 sm:space-y-6">
               {/* Shareable Invite Link */}
-              <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 space-y-4">
+              <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-6 space-y-2.5 sm:space-y-4">
                 <div>
-                  <h2 className="font-scripture text-xl font-semibold text-[#1b362b]">
+                  <h2 className="font-scripture text-lg sm:text-xl font-semibold text-[#1b362b]">
                     Shareable Invite Link
                   </h2>
-                  <p className="mt-1 text-xs text-[#5f7067]">
+                  <p className="mt-0.5 sm:mt-1 text-xs text-[#5f7067]">
                     Anyone with this link can preview and join <strong>{group.name}</strong>.
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-row gap-1.5 sm:gap-2">
                   <input
                     type="text"
                     readOnly
                     value={inviteUrl}
-                    className="flex-1 rounded-xl border border-[#dad3c4] bg-white px-3.5 py-2.5 text-xs font-mono text-[#23362d] focus:outline-none"
+                    className="flex-1 min-w-0 rounded-xl border border-[#dad3c4] bg-white px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs font-mono text-[#23362d] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleCopyInviteLink}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#275340] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#275340] px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold text-white hover:bg-[#1e4233] cursor-pointer"
                   >
                     {copiedLink ? (
                       <>
@@ -1558,15 +1570,15 @@ export function GroupPage() {
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        Copy Link
+                        Copy
                       </>
                     )}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[#64756c] pt-1">
+                <div className="flex items-center justify-between text-xs text-[#64756c] pt-0.5">
                   <span>
-                    Invite code: <code className="font-mono font-semibold text-[#1b362b]">{group.invite_code}</code>
+                    Code: <code className="font-mono font-semibold text-[#1b362b]">{group.invite_code}</code>
                   </span>
                   {isAdmin && (
                     <button
@@ -1576,43 +1588,43 @@ export function GroupPage() {
                       className="inline-flex items-center gap-1 text-[#2c664b] hover:underline cursor-pointer"
                     >
                       <RefreshCw className={`h-3 w-3 ${regenerating ? 'animate-spin' : ''}`} />
-                      Reset invite link
+                      Reset link
                     </button>
                   )}
                 </div>
               </div>
 
               {/* Email Invite */}
-              <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 space-y-4">
+              <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-6 space-y-2.5 sm:space-y-4">
                 <div>
-                  <h2 className="font-scripture text-xl font-semibold text-[#1b362b]">
+                  <h2 className="font-scripture text-lg sm:text-xl font-semibold text-[#1b362b]">
                     Invite by Email
                   </h2>
-                  <p className="mt-1 text-xs text-[#5f7067]">
+                  <p className="mt-0.5 sm:mt-1 text-xs text-[#5f7067]">
                     Add someone's email address so an invitation appears automatically when they
                     sign in to LilyPad.
                   </p>
                 </div>
 
-                <form onSubmit={handleInviteByEmail} className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
-                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7c8c84]" />
+                <form onSubmit={handleInviteByEmail} className="flex flex-row gap-1.5 sm:gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-[#7c8c84]" />
                     <input
                       type="email"
                       required
                       value={inviteEmail}
                       onChange={(e) => setInviteEmail(e.target.value)}
                       placeholder="friend@example.com"
-                      className="w-full rounded-xl border border-[#dad3c4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                      className="w-full rounded-xl border border-[#dad3c4] bg-white pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 text-xs sm:text-sm text-[#1d2b24] focus:border-[#438466] focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={invitingEmail}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#275340] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 cursor-pointer"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#275340] px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 cursor-pointer"
                   >
-                    <UserPlus className="h-4 w-4" />
-                    {invitingEmail ? 'Inviting...' : 'Send Invite'}
+                    <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span>{invitingEmail ? 'Sending...' : 'Invite'}</span>
                   </button>
                 </form>
 
@@ -1662,9 +1674,9 @@ export function GroupPage() {
             </div>
 
             {/* Member Roster */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-6 space-y-4">
-                <h2 className="font-scripture text-xl font-semibold text-[#1b362b]">
+            <div className="lg:col-span-5 space-y-3 sm:space-y-4">
+              <div className="rounded-2xl border border-[#e3ddd0] bg-[#fbfaf7] p-3.5 sm:p-6 space-y-2.5 sm:space-y-4">
+                <h2 className="font-scripture text-lg sm:text-xl font-semibold text-[#1b362b]">
                   Group Members ({members.length})
                 </h2>
 
@@ -1672,10 +1684,10 @@ export function GroupPage() {
                   {members.map((m) => {
                     const mStreak = streaks?.members.find((s) => s.user_id === m.user_id);
                     return (
-                      <div key={m.id} className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-                        <div className="flex items-center gap-3 min-w-0">
+                      <div key={m.id} className="flex items-center justify-between gap-2 py-2 sm:py-3 first:pt-0 last:pb-0">
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                           <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
                             style={{ backgroundColor: m.profile?.avatar_color || '#3d7a5e' }}
                           >
                             {getInitials(m.profile?.display_name || 'Member')}
