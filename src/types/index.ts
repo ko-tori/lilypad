@@ -181,7 +181,7 @@ export interface TopicReply {
   author?: Profile;
 }
 
-export type ReactionType = 'amen' | 'insight' | 'heart' | 'pray';
+export type ReactionType = 'amen' | 'insight' | 'heart' | 'pray' | 'laugh';
 
 export interface TopicReaction {
   id: string;

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bold,
   Italic,
@@ -25,6 +25,7 @@ import { supabase } from '../lib/supabase';
 import { MarkdownContent } from '../lib/markdown';
 import { inferMediaType, normalizeUrl, uploadTopicMediaFile } from '../lib/media';
 import { TOPIC_TYPE_META } from '../lib/themes';
+import { clearDraft, loadDraft, saveDraft } from '../lib/drafts';
 import type {
   GroupTag,
   LinkAttachment,
@@ -60,6 +61,28 @@ const TAG_COLORS = [
   '#9b4f3d',
 ];
 
+interface TopicDraft {
+  topicType: TopicType;
+  title: string;
+  body: string;
+  passages: PassageAttachment[];
+  media: MediaAttachment[];
+  links: LinkAttachment[];
+  selectedTagIds: string[];
+}
+
+function hasTopicDraftContent(d: TopicDraft | null): boolean {
+  if (!d) return false;
+  return Boolean(
+    d.title.trim() ||
+      d.body.trim() ||
+      d.passages.length > 0 ||
+      d.media.length > 0 ||
+      d.links.length > 0 ||
+      d.selectedTagIds.length > 0
+  );
+}
+
 export function TopicEditor({
   groupId,
   availableTags,
@@ -85,16 +108,33 @@ export function TopicEditor({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const draftKey = initialTopic
+    ? `lilypad_draft_topic_edit_${initialTopic.id}`
+    : `lilypad_draft_topic_new_${groupId}`;
+  const [restoredDraft] = useState<TopicDraft | null>(() => {
+    const d = loadDraft<TopicDraft>(draftKey);
+    return hasTopicDraftContent(d) ? d : null;
+  });
+
   const [topicType, setTopicType] = useState<TopicType>(
-    initialTopic?.topic_type || initialTopicType
+    restoredDraft?.topicType || initialTopic?.topic_type || initialTopicType
   );
-  const [title, setTitle] = useState(initialTopic?.title || '');
-  const [body, setBody] = useState(initialTopic?.body || '');
+  const [title, setTitle] = useState(restoredDraft?.title ?? initialTopic?.title ?? '');
+  const [body, setBody] = useState(restoredDraft?.body ?? initialTopic?.body ?? '');
   const [bodyPreview, setBodyPreview] = useState(false);
-  const [passages, setPassages] = useState<PassageAttachment[]>(initialTopic?.passages || []);
-  const [media, setMedia] = useState<MediaAttachment[]>(initialTopic?.media || []);
-  const [links, setLinks] = useState<LinkAttachment[]>(initialTopic?.links || []);
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(initialTagIds);
+  const [passages, setPassages] = useState<PassageAttachment[]>(
+    restoredDraft?.passages ?? initialTopic?.passages ?? []
+  );
+  const [media, setMedia] = useState<MediaAttachment[]>(
+    restoredDraft?.media ?? initialTopic?.media ?? []
+  );
+  const [links, setLinks] = useState<LinkAttachment[]>(
+    restoredDraft?.links ?? initialTopic?.links ?? []
+  );
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
+    restoredDraft?.selectedTagIds ?? initialTagIds
+  );
+  const [draftSaved, setDraftSaved] = useState(Boolean(restoredDraft));
   const [localTags, setLocalTags] = useState<GroupTag[]>(availableTags);
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(TAG_COLORS[0]);
@@ -127,6 +167,59 @@ export function TopicEditor({
 
   const meta = TOPIC_TYPE_META[topicType];
   const resourceCount = media.length + links.length;
+
+  // Save draft locally whenever topic fields change
+  useEffect(() => {
+    const draft: TopicDraft = {
+      topicType,
+      title,
+      body,
+      passages,
+      media,
+      links,
+      selectedTagIds,
+    };
+    const isDirtyForEdit =
+      !initialTopic ||
+      title !== (initialTopic.title || '') ||
+      body !== (initialTopic.body || '') ||
+      topicType !== (initialTopic.topic_type || 'discussion') ||
+      JSON.stringify(passages) !== JSON.stringify(initialTopic.passages || []) ||
+      JSON.stringify(media) !== JSON.stringify(initialTopic.media || []) ||
+      JSON.stringify(links) !== JSON.stringify(initialTopic.links || []) ||
+      JSON.stringify(selectedTagIds) !== JSON.stringify(initialTagIds);
+
+    if (hasTopicDraftContent(draft) && isDirtyForEdit) {
+      saveDraft<TopicDraft>(draftKey, draft);
+      setDraftSaved(true);
+    } else {
+      clearDraft(draftKey);
+      setDraftSaved(false);
+    }
+  }, [
+    draftKey,
+    initialTopic,
+    initialTagIds,
+    topicType,
+    title,
+    body,
+    passages,
+    media,
+    links,
+    selectedTagIds,
+  ]);
+
+  const handleDiscardDraft = () => {
+    clearDraft(draftKey);
+    setTopicType(initialTopic?.topic_type || initialTopicType);
+    setTitle(initialTopic?.title || '');
+    setBody(initialTopic?.body || '');
+    setPassages(initialTopic?.passages || []);
+    setMedia(initialTopic?.media || []);
+    setLinks(initialTopic?.links || []);
+    setSelectedTagIds(initialTagIds);
+    setDraftSaved(false);
+  };
 
   const insertFormatting = (prefix: string, suffix = '', placeholder = 'text') => {
     const el = textareaRef.current;
@@ -279,6 +372,8 @@ export function TopicEditor({
         links,
         tagIds: selectedTagIds,
       });
+      clearDraft(draftKey);
+      setDraftSaved(false);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not save topic.');
     }
@@ -863,22 +958,40 @@ export function TopicEditor({
         )}
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 border-t border-[#e6e0d3] pt-4">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#275340] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 transition-colors shadow-xs cursor-pointer"
-          >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{initialTopic ? 'Save Changes' : `Post ${meta.shortLabel}`}</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e0d3] pt-4">
+          <div className="flex items-center gap-2 min-w-0">
+            {draftSaved && (
+              <>
+                <span className="text-[11px] font-medium text-[#73837b] truncate">
+                  Draft saved locally
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDiscardDraft}
+                  className="text-[11px] font-medium text-[#99322a] hover:underline cursor-pointer shrink-0"
+                >
+                  Discard
+                </button>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#275340] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-60 transition-colors shadow-xs cursor-pointer"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{initialTopic ? 'Save Changes' : `Post ${meta.shortLabel}`}</span>
+            </button>
+          </div>
         </div>
       </div>
     </form>

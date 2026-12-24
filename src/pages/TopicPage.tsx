@@ -29,6 +29,7 @@ import {
 import { LinksList, MediaGallery } from '../components/MediaGallery';
 import { TopicEditor, type TopicEditorPayload } from '../components/TopicEditor';
 import { MarkdownContent } from '../lib/markdown';
+import { clearDraft, loadDraft, saveDraft } from '../lib/drafts';
 import {
   TOPIC_TYPE_META,
   formatCalendarDate,
@@ -54,6 +55,7 @@ const REACTIONS: Array<{ type: ReactionType; emoji: string; label: string }> = [
   { type: 'insight', emoji: '💡', label: 'Insightful' },
   { type: 'heart', emoji: '❤️', label: 'Encouraged' },
   { type: 'pray', emoji: '🕊️', label: 'Praying' },
+  { type: 'laugh', emoji: '😂', label: 'Haha' },
 ];
 
 const EMPTY_PENDING: PendingPassageState = {
@@ -62,7 +64,13 @@ const EMPTY_PENDING: PendingPassageState = {
   preview: null,
 };
 
+interface ReplyDraft {
+  body: string;
+  passage: PassageAttachment | null;
+}
+
 function ReplyComposer({
+  draftKey,
   label,
   placeholder,
   submitLabel,
@@ -73,6 +81,7 @@ function ReplyComposer({
   injectedQuote,
   onQuoteConsumed,
 }: {
+  draftKey: string;
   label: string;
   placeholder: string;
   submitLabel: string;
@@ -84,12 +93,27 @@ function ReplyComposer({
   onQuoteConsumed?: () => void;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [body, setBody] = useState('');
-  const [passage, setPassage] = useState<PassageAttachment | null>(null);
+  const [initialDraft] = useState<ReplyDraft | null>(() => loadDraft<ReplyDraft>(draftKey));
+  const [body, setBody] = useState(initialDraft?.body || '');
+  const [passage, setPassage] = useState<PassageAttachment | null>(initialDraft?.passage || null);
   const [showPicker, setShowPicker] = useState(false);
   const [pending, setPending] = useState<PendingPassageState>(EMPTY_PENDING);
   const [confirmUnattached, setConfirmUnattached] = useState(false);
   const [posting, setPosting] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(
+    Boolean(initialDraft && (initialDraft.body.trim() || initialDraft.passage))
+  );
+
+  // Persist draft locally whenever body or passage changes
+  useEffect(() => {
+    if (body.trim() || passage) {
+      saveDraft<ReplyDraft>(draftKey, { body, passage });
+      setDraftSaved(true);
+    } else {
+      clearDraft(draftKey);
+      setDraftSaved(false);
+    }
+  }, [draftKey, body, passage]);
 
   useEffect(() => {
     if (!injectedQuote) return;
@@ -108,6 +132,8 @@ function ReplyComposer({
     setConfirmUnattached(false);
     try {
       await onSubmit(body.trim(), finalPassage);
+      clearDraft(draftKey);
+      setDraftSaved(false);
       setBody('');
       setPassage(null);
       setShowPicker(false);
@@ -115,6 +141,13 @@ function ReplyComposer({
     } finally {
       setPosting(false);
     }
+  };
+
+  const handleDiscardDraft = () => {
+    clearDraft(draftKey);
+    setBody('');
+    setPassage(null);
+    setDraftSaved(false);
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -235,24 +268,42 @@ function ReplyComposer({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-0.5">
-        {onCancel && (
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          {draftSaved && (
+            <>
+              <span className="text-[11px] font-medium text-[#73837b] truncate">
+                Draft saved locally
+              </span>
+              <button
+                type="button"
+                onClick={handleDiscardDraft}
+                className="text-[11px] font-medium text-[#99322a] hover:underline cursor-pointer shrink-0"
+              >
+                Discard
+              </button>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+            >
+              Cancel
+            </button>
+          )}
           <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-xl px-3 py-1.5 text-xs font-medium text-[#5c6e64] hover:bg-[#ece7dc] cursor-pointer"
+            type="submit"
+            disabled={posting || (!body.trim() && !passage)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 transition-colors cursor-pointer"
           >
-            Cancel
+            {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+            <span>{submitLabel}</span>
           </button>
-        )}
-        <button
-          type="submit"
-          disabled={posting || (!body.trim() && !passage)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#275340] px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e4233] disabled:opacity-50 transition-colors cursor-pointer"
-        >
-          {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-          <span>{submitLabel}</span>
-        </button>
+        </div>
       </div>
     </form>
   );
@@ -737,6 +788,7 @@ export function TopicPage() {
         {isReplyingHere && (
           <div className="ml-2.5 sm:ml-7 pl-2.5 sm:pl-4 border-l-2 border-[#b9d6c4]">
             <ReplyComposer
+              draftKey={`lilypad_draft_reply_${reply.topic_id}_${reply.id}`}
               compact
               autoFocus
               label={`Replying to ${reply.author?.display_name || 'Member'}`}
@@ -1050,6 +1102,7 @@ export function TopicPage() {
 
           {/* Top-level Reflection Composer */}
           <ReplyComposer
+            draftKey={`lilypad_draft_reply_${topic.id}`}
             label="Add Your Reflection"
             placeholder="Share a reflection, question, or prayer thought... (Markdown supported)"
             submitLabel="Post Reflection"
