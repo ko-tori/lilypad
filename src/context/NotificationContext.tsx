@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import type { AppNotification } from '../types';
@@ -26,6 +27,7 @@ const NotificationContext = createContext<NotificationContextValue | undefined>(
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { user, profile } = useAuth();
+  const location = useLocation();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window
@@ -165,6 +167,53 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   };
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  // Automatically mark notifications as read when visiting their linked page
+  useEffect(() => {
+    if (!user || notifications.length === 0) return;
+
+    const topicMatch = location.pathname.match(/^\/groups\/([^/]+)\/topics\/([^/]+)\/?$/);
+    if (topicMatch) {
+      const topicId = topicMatch[2];
+      const hasUnread = notifications.some((n) => !n.is_read && n.topic_id === topicId);
+      if (!hasUnread) return;
+
+      setNotifications((prev) =>
+        prev.map((n) => (!n.is_read && n.topic_id === topicId ? { ...n, is_read: true } : n))
+      );
+      void supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', user.id)
+        .eq('topic_id', topicId)
+        .eq('is_read', false)
+        .then();
+      return;
+    }
+
+    const groupMatch = location.pathname.match(/^\/groups\/([^/]+)\/?$/);
+    if (groupMatch) {
+      const groupId = groupMatch[1];
+      const hasUnread = notifications.some(
+        (n) => !n.is_read && n.group_id === groupId && !n.topic_id
+      );
+      if (!hasUnread) return;
+
+      setNotifications((prev) =>
+        prev.map((n) =>
+          !n.is_read && n.group_id === groupId && !n.topic_id ? { ...n, is_read: true } : n
+        )
+      );
+      void supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', user.id)
+        .eq('group_id', groupId)
+        .is('topic_id', null)
+        .eq('is_read', false)
+        .then();
+    }
+  }, [location.pathname, user, notifications]);
 
   return (
     <NotificationContext.Provider
