@@ -166,7 +166,7 @@ function ReplyComposer({
         compact ? 'p-3 sm:p-4' : 'p-3 sm:p-5'
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-[#5c6e64]">
           {label}
         </span>
@@ -182,14 +182,22 @@ function ReplyComposer({
                 return !v;
               });
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors cursor-pointer ${
               showPicker
                 ? 'bg-[#e3efe7] text-[#1f4736]'
                 : 'text-[#316950] hover:bg-[#eef5f0]'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
-            {showPicker ? 'Hide Verse Selector' : 'Cite a Verse'}
+            <span>{showPicker ? 'Hide Verses' : 'Cite Verse'}</span>
+          </button>
+          <button
+            type="submit"
+            disabled={posting || (!body.trim() && !passage)}
+            className="sm:hidden inline-flex items-center gap-1 rounded-lg bg-[#275340] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1e4233] disabled:opacity-45 transition-colors cursor-pointer"
+          >
+            {posting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3 w-3" />}
+            <span>Post</span>
           </button>
           {onCancel && (
             <button
@@ -231,7 +239,7 @@ function ReplyComposer({
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] p-2.5 sm:p-3 text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:border-[#438466] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-y"
+        className="w-full rounded-xl border border-[#dad3c4] bg-[#fbfaf7] p-2.5 sm:p-3 text-base sm:text-sm leading-relaxed text-[#1d2b24] placeholder:text-[#94a29a] focus:border-[#438466] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#438466]/20 resize-y"
       />
 
       {showPicker && pending.hasPending && (
@@ -268,7 +276,7 @@ function ReplyComposer({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <div className="flex items-center gap-2 min-w-0">
           {draftSaved && (
             <>
@@ -285,7 +293,7 @@ function ReplyComposer({
             </>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {onCancel && (
             <button
               type="button"
@@ -1078,7 +1086,18 @@ export function TopicPage() {
 
         {/* Async Discussion Thread */}
         <section className="space-y-3.5 sm:space-y-5">
-          <div className="flex items-center gap-2">
+          {/* Top-level Reflection Composer directly below the study/devo so questions stay visible */}
+          <ReplyComposer
+            draftKey={`lilypad_draft_reply_${topic.id}`}
+            label="Add Your Reflection"
+            placeholder="Share a reflection, question, or prayer thought... (Markdown supported)"
+            submitLabel="Post Reflection"
+            injectedQuote={quotedVerseText}
+            onQuoteConsumed={() => setQuotedVerseText(null)}
+            onSubmit={(b, p) => handleCreateReply(b, p, null)}
+          />
+
+          <div className="flex items-center gap-2 pt-1">
             <MessageSquare className="h-4 w-4 text-[#316950]" />
             <h2 className="font-scripture text-xl sm:text-2xl font-semibold text-[#1b362b]">
               Reflections ({replies.length})
@@ -1099,17 +1118,6 @@ export function TopicPage() {
               {rootReplies.map((reply) => renderReplyNode(reply, 0))}
             </div>
           )}
-
-          {/* Top-level Reflection Composer */}
-          <ReplyComposer
-            draftKey={`lilypad_draft_reply_${topic.id}`}
-            label="Add Your Reflection"
-            placeholder="Share a reflection, question, or prayer thought... (Markdown supported)"
-            submitLabel="Post Reflection"
-            injectedQuote={quotedVerseText}
-            onQuoteConsumed={() => setQuotedVerseText(null)}
-            onSubmit={(b, p) => handleCreateReply(b, p, null)}
-          />
         </section>
       </div>
     </Layout>
