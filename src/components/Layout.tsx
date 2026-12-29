@@ -148,6 +148,7 @@ export function Layout({
   const [notifyNewTopics, setNotifyNewTopics] = useState(true);
   const [notifyReplies, setNotifyReplies] = useState(true);
   const [notifyDailyStudy, setNotifyDailyStudy] = useState(true);
+  const [notifyDailyTime, setNotifyDailyTime] = useState('08:00');
   const [saving, setSaving] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -212,6 +213,7 @@ export function Layout({
     setNotifyNewTopics(profile.notify_new_topics ?? true);
     setNotifyReplies(profile.notify_replies ?? true);
     setNotifyDailyStudy(profile.notify_daily_study ?? true);
+    setNotifyDailyTime(profile.notify_daily_time || '08:00');
     setNotifOpen(false);
     setNotifClosing(false);
     setPwOpen(false);
@@ -264,6 +266,8 @@ export function Layout({
     e.preventDefault();
     if (!profile || !displayName.trim()) return;
     setSaving(true);
+    const detectedTz =
+      (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) || 'UTC';
     await supabase
       .from('profiles')
       .update({
@@ -274,6 +278,8 @@ export function Layout({
         notify_new_topics: notifyNewTopics,
         notify_replies: notifyReplies,
         notify_daily_study: notifyDailyStudy,
+        notify_daily_time: notifyDailyTime,
+        notify_timezone: detectedTz,
       })
       .eq('id', profile.id);
     await refreshProfile();
@@ -296,7 +302,8 @@ export function Layout({
         notifyEnabled !== Boolean(profile.notify_enabled) ||
         notifyNewTopics !== (profile.notify_new_topics ?? true) ||
         notifyReplies !== (profile.notify_replies ?? true) ||
-        notifyDailyStudy !== (profile.notify_daily_study ?? true))
+        notifyDailyStudy !== (profile.notify_daily_study ?? true) ||
+        notifyDailyTime !== (profile.notify_daily_time || '08:00'))
   );
 
   return (
@@ -822,6 +829,23 @@ export function Layout({
                     className="h-4 w-4 accent-[#275340] rounded cursor-pointer"
                   />
                 </label>
+
+                {notifyDailyStudy && (
+                  <div className="flex items-center justify-between gap-3 pl-3 border-l-2 border-[#c8dfd0]">
+                    <span className="text-xs text-[#5c6e64]">
+                      Reminder time
+                      <span className="ml-1 text-[11px] text-[#7a877f]">
+                        (local)
+                      </span>
+                    </span>
+                    <input
+                      type="time"
+                      value={notifyDailyTime}
+                      onChange={(e) => setNotifyDailyTime(e.target.value)}
+                      className="rounded-lg border border-[#dad3c4] bg-[#fbfaf7] px-2.5 py-1 text-xs font-medium text-[#1d2b24] focus:border-[#438466] focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 {notifyEnabled && permission === 'granted' && (
                   <button

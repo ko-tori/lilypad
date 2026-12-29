@@ -8,6 +8,8 @@ export interface Profile {
   notify_new_topics?: boolean;
   notify_replies?: boolean;
   notify_daily_study?: boolean;
+  notify_daily_time?: string;
+  notify_timezone?: string;
   created_at: string;
   updated_at: string;
 }
