@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lilypad-shell-v2';
+const CACHE_NAME = 'lilypad-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -41,6 +41,40 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(req).then((cached) => cached || caches.match('/index.html')))
+  );
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'LilyPad',
+    body: 'You have a new study group update.',
+    url: '/',
+    tag: 'lilypad-update',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || '',
+        url: parsed.url || '/',
+        tag: parsed.tag || payload.tag,
+      };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: payload.tag,
+      renotify: true,
+      data: { url: payload.url },
+    })
   );
 });
 

@@ -9,6 +9,30 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const VAPID_PUBLIC_KEY =
+  'BCyhDHhfSn4F-0QVWgyUD5ZZIosL4zwSS5sW8xELiyxED-YLU94ZY9UG4k1IpI-pJizq8Vsh5tw9l8McY0eD9b4';
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    output[i] = raw.charCodeAt(i);
+  }
+  return output;
+}
+
+function arrayBufferToBase64Url(buffer: ArrayBuffer | null): string {
+  if (!buffer) return '';
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 interface NotificationContextValue {
   notifications: AppNotification[];
   unreadCount: number;
@@ -82,6 +106,52 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     []
   );
 
+  const syncPushSubscription = useCallback(async (userId: string) => {
+    if (
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window) ||
+      !('Notification' in window) ||
+      window.Notification.permission !== 'granted'
+    ) {
+      return false;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+        });
+      }
+      const p256dh = arrayBufferToBase64Url(sub.getKey('p256dh'));
+      const auth = arrayBufferToBase64Url(sub.getKey('auth'));
+      if (!sub.endpoint || !p256dh || !auth) return false;
+
+      await supabase.from('push_subscriptions').upsert(
+        {
+          user_id: userId,
+          endpoint: sub.endpoint,
+          p256dh,
+          auth,
+          user_agent: navigator.userAgent.slice(0, 200),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,endpoint' }
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Automatically sync push subscription whenever alerts are enabled & permission granted
+  useEffect(() => {
+    if (!user || !profile?.notify_enabled || permission !== 'granted') return;
+    void syncPushSubscription(user.id);
+  }, [user, profile?.notify_enabled, permission, syncPushSubscription]);
+
   // Load initial notifications and subscribe to live Realtime inserts
   useEffect(() => {
     if (!user) {
@@ -112,14 +182,26 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           table: 'notifications',
           filter: `user_id=eq.${user.id}`,
         },
-        (payload) => {
+        async (payload) => {
           const next = payload.new as AppNotification;
           setNotifications((prev) => [next, ...prev.slice(0, 29)]);
           if (profile?.notify_enabled) {
-            const url = next.topic_id
-              ? `/groups/${next.group_id}/topics/${next.topic_id}`
-              : `/groups/${next.group_id}`;
-            void sendLocalNotification(next.title, next.body, url);
+            // Only show local foreground fallback if no Web Push subscription is registered
+            let hasPushSub = false;
+            try {
+              if ('serviceWorker' in navigator && 'PushManager' in window) {
+                const reg = await navigator.serviceWorker.ready;
+                hasPushSub = Boolean(await reg.pushManager.getSubscription());
+              }
+            } catch {
+              hasPushSub = false;
+            }
+            if (!hasPushSub) {
+              const url = next.topic_id
+                ? `/groups/${next.group_id}/topics/${next.topic_id}`
+                : `/groups/${next.group_id}`;
+              void sendLocalNotification(next.title, next.body, url);
+            }
           }
         }
       )
@@ -137,6 +219,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
     const result = await window.Notification.requestPermission();
     setPermission(result);
+    if (result === 'granted' && user) {
+      void syncPushSubscription(user.id);
+    }
     return result;
   };
 
