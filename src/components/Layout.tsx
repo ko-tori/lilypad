@@ -72,7 +72,7 @@ export function Layout({
     isStandalone,
     isIosSafari,
     requestBrowserPermission,
-    sendLocalNotification,
+    sendTestPush,
     markAsRead,
     markAllAsRead,
     promptInstallPwa,
@@ -149,6 +149,10 @@ export function Layout({
   const [notifyReplies, setNotifyReplies] = useState(true);
   const [notifyDailyStudy, setNotifyDailyStudy] = useState(true);
   const [notifyDailyTime, setNotifyDailyTime] = useState('08:00');
+  const [testingPush, setTestingPush] = useState(false);
+  const [testPushFeedback, setTestPushFeedback] = useState<{ ok: boolean; message: string } | null>(
+    null
+  );
   const [saving, setSaving] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -214,6 +218,7 @@ export function Layout({
     setNotifyReplies(profile.notify_replies ?? true);
     setNotifyDailyStudy(profile.notify_daily_study ?? true);
     setNotifyDailyTime(profile.notify_daily_time || '08:00');
+    setTestPushFeedback(null);
     setNotifOpen(false);
     setNotifClosing(false);
     setPwOpen(false);
@@ -800,6 +805,20 @@ export function Layout({
                   />
                 </label>
 
+                {permission === 'unsupported' && (
+                  <p className="rounded-xl border border-[#e6cc8f] bg-[#fef8e8] px-3 py-2 text-xs text-[#704f15]">
+                    {isIosSafari && !isStandalone
+                      ? 'On iPhone/iPad, tap Share → Add to Home Screen, then open LilyPad from your Home Screen to enable push alerts.'
+                      : "Push alerts aren't supported in this browser."}
+                  </p>
+                )}
+
+                {permission === 'denied' && (
+                  <p className="text-xs text-[#99322a]">
+                    Notifications are blocked in your browser settings for this site.
+                  </p>
+                )}
+
                 <label className="flex items-center justify-between gap-3 text-sm cursor-pointer">
                   <span className="text-[#42534a]">New posts in my groups</span>
                   <input
@@ -848,18 +867,33 @@ export function Layout({
                 )}
 
                 {notifyEnabled && permission === 'granted' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void sendLocalNotification(
-                        'LilyPad Test Notification',
-                        'Notifications are active for your study groups!'
-                      )
-                    }
-                    className="text-xs font-semibold text-[#2c664b] hover:underline cursor-pointer"
-                  >
-                    Send test notification
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={testingPush}
+                      onClick={async () => {
+                        setTestingPush(true);
+                        setTestPushFeedback(null);
+                        const res = await sendTestPush();
+                        setTestPushFeedback(res);
+                        setTestingPush(false);
+                      }}
+                      className="text-xs font-semibold text-[#2c664b] hover:underline disabled:opacity-60 cursor-pointer"
+                    >
+                      {testingPush ? 'Sending test push...' : 'Send Test Push'}
+                    </button>
+                    {testPushFeedback && (
+                      <p
+                        className={`rounded-xl px-3 py-2 text-xs ${
+                          testPushFeedback.ok
+                            ? 'bg-[#e3efe7] text-[#1f4736]'
+                            : 'bg-[#fdf2f1] text-[#99322a]'
+                        }`}
+                      >
+                        {testPushFeedback.message}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 

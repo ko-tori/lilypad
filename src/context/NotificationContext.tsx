@@ -42,6 +42,7 @@ interface NotificationContextValue {
   isIosSafari: boolean;
   requestBrowserPermission: () => Promise<NotificationPermission | 'unsupported'>;
   sendLocalNotification: (title: string, body: string, url?: string) => Promise<void>;
+  sendTestPush: () => Promise<{ ok: boolean; message: string }>;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   promptInstallPwa: () => Promise<void>;
@@ -151,6 +152,63 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     if (!user || !profile?.notify_enabled || permission !== 'granted') return;
     void syncPushSubscription(user.id);
   }, [user, profile?.notify_enabled, permission, syncPushSubscription]);
+
+  // Automatically detect and save user's browser timezone if still unset or UTC
+  useEffect(() => {
+    if (!user || !profile) return;
+    const detectedTz =
+      typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+    if (!detectedTz || detectedTz === 'UTC') return;
+    if (!profile.notify_timezone || profile.notify_timezone === 'UTC') {
+      void supabase
+        .from('profiles')
+        .update({ notify_timezone: detectedTz })
+        .eq('id', user.id)
+        .then();
+    }
+  }, [user, profile?.id, profile?.notify_timezone]);
+
+  const sendTestPush = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    if (!user) {
+      return { ok: false, message: 'Please sign in first.' };
+    }
+    const synced = await syncPushSubscription(user.id);
+    if (!synced) {
+      return {
+        ok: false,
+        message: 'Could not register this device for push alerts. Check browser notification permissions.',
+      };
+    }
+
+    const { data, error } = await supabase.functions.invoke('send-push', {
+      body: { test: true },
+    });
+
+    if (error) {
+      let message = error.message || 'Failed to send test push.';
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const body = (await ctx.json()) as { error?: string };
+          if (body?.error) message = body.error;
+        } catch {
+          // Ignore non-JSON error bodies
+        }
+      }
+      return { ok: false, message };
+    }
+
+    const sent = (data as { sent?: number; error?: string } | null)?.sent ?? 0;
+    if (sent > 0) {
+      return { ok: true, message: `Test push sent to ${sent} device${sent === 1 ? '' : 's'}!` };
+    }
+    return {
+      ok: false,
+      message:
+        (data as { error?: string } | null)?.error ||
+        'No push notifications were delivered. Check Edge Function secrets.',
+    };
+  }, [user, syncPushSubscription]);
 
   // Load initial notifications and subscribe to live Realtime inserts
   useEffect(() => {
@@ -311,6 +369,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         isIosSafari,
         requestBrowserPermission,
         sendLocalNotification,
+        sendTestPush,
         markAsRead,
         markAllAsRead,
         promptInstallPwa,
